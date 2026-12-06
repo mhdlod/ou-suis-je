@@ -267,9 +267,8 @@ function openCar(){
   const d=pos?km(dist(pos,car))+' · ':'';
   openSheet('Ma voiture','<p class="lbl" style="margin-top:6px">'+d+'garée '+ago(car.at)+'</p><p style="font-weight:600">'+esc(car.addr||'')+'</p>'+
    '<a class="btn go big" target="_blank" rel="noopener" href="'+dir(car,'walking')+'">Retrouver ma voiture à pied</a>'+
-   '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button><button class="big" type="button" id="cdel">J\'ai repris ma voiture</button>');
+   '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button>');
   $('crep').onclick=()=>{parkHere();openCar()};
-  $('cdel').onclick=()=>{closeSheet();car=null;save('osj_car',null);pins();renderCar();toast('Place de parking effacée',$('bcar'))};
 }
 $('bcar').addEventListener('click',()=>{if(car)openCar();else parkHere()});
 $('carl').addEventListener('click',openCar);
