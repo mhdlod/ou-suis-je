@@ -72,7 +72,7 @@ button,.btn{transition:transform .12s ease,filter .12s ease,background-color .2s
 button:active,.btn:active{transform:scale(.93);filter:brightness(1.12) saturate(1.2)}
 .done{animation:ok .6s ease}
 @keyframes ok{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:900;transform:translate(-50%,-170%);background:#fff;color:var(--ink);font-weight:900;padding:12px 20px;border-radius:26px;box-shadow:0 10px 28px rgba(20,40,90,.3);border:2px solid #22c55e;transition:transform .3s cubic-bezier(.2,1.3,.4,1);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:900;transform:translate(-50%,-170%);background:#fff;color:var(--ink);font-weight:900;padding:12px 20px;border-radius:26px;box-shadow:0 10px 28px rgba(20,40,90,.3);border:2px solid #22c55e;transition:transform .3s cubic-bezier(.2,1.3,.4,1);max-width:92vw;width:max-content;text-align:center;line-height:1.3}
 #toast .undo{margin-left:12px;min-height:32px;padding:0 12px;background:var(--grad);color:#fff}
 #toast.show{transform:translate(-50%,0)}
 .carpin,.vpin{animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
@@ -426,14 +426,16 @@ async function openDrive(){
   if(d2){d2.invalidateSize()}
   else if(!dmap){
     const c=pos?[pos.lon,pos.lat]:[-73.6,45.5];
+    const cv=document.createElement('canvas');if(!(cv.getContext('webgl2')||cv.getContext('webgl'))){fallback2d('webgl');return}
     try{
       dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:62,bearing:heading,attributionControl:{compact:true},dragRotate:false});
-    }catch(e){dmap=null;fallback2d();return}
-    let loaded=false;
-    dmap.on('style.load',add3d);
+    }catch(e){dmap=null;fallback2d('init');return}
+    let loaded=false,styled=false;
+    dmap.on('style.load',()=>{styled=true;add3d()});
     dmap.on('load',()=>{loaded=true;$('dload').hidden=true});
-    dmap.on('error',e=>{if(!loaded&&/webgl/i.test(String(e&&e.error&&e.error.message)))fallback2d()});
-    setTimeout(()=>{if(!loaded&&dmap)fallback2d()},9000); // si la 3D ne démarre pas, carte 2D de secours
+    let lastErr='';dmap.on('error',e=>{lastErr=String(e&&e.error&&e.error.message||'');if(!loaded&&/webgl/i.test(lastErr))fallback2d('webgl')});
+    setTimeout(()=>{if(!styled&&dmap)fallback2d(lastErr?'err':'slow')},15000); // si la 3D ne démarre pas, carte 2D de secours
+    setTimeout(()=>{if(styled)$('dload').hidden=true},15000);
     const el=document.createElement('div');
     el.innerHTML=ARROW;
     dmk=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(c).addTo(dmap);
@@ -487,20 +489,26 @@ function renderDrive(){
   }else{$('dd').style.display='none';$('ddest').textContent='Destination'}
 }
 function tick(){$('dclock').textContent=new Date().toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'})}
-setInterval(()=>{if(dOn){tick();if(pos)renderDrive()}},10000);
+setInterval(()=>{if(dOn){tick();if(pos){renderDrive();if(!ospQ||Date.now()-ospQ.t>25000)queryOsm()}}},5000);
 
 function parseLim(t){
   const v=t['maxspeed']||t['maxspeed:forward']||'';const m=String(v).match(/(\d+)\s*(mph)?/i);
   if(!m)return null;let n=+m[1];if(m[2])n=Math.round(n*1.609);return n;
 }
 // Rue actuelle, limite de vitesse et prochaine intersection : données OpenStreetMap (Overpass)
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];let ovpI=0,osmFail=0;
 async function queryOsm(){
   if(ospBusy||!pos)return;ospBusy=true;const at={...pos};ospQ={at,t:Date.now()};
   const H='motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service';
   const q='[out:json][timeout:12];way(around:30,'+at.lat+','+at.lon+')[highway~"^('+H+')$"]->.c;.c out body geom;node(w.c)->.n;way(bn.n)[highway][name];out body;node(around:400,'+at.lat+','+at.lon+')[highway~"^(traffic_signals|stop)$"];out;';
   try{
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-    if(!r.ok)throw 0;const d=await r.json();
+    let d=null;
+    // plusieurs serveurs Overpass : si l'un est saturé, on essaie le suivant
+    for(let k=0;k<OVP.length&&!d;k++){const url=OVP[(ovpI+k)%OVP.length];
+      try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+        const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
+        clearTimeout(tm);if(r.ok){d=await r.json();ovpI=(ovpI+k)%OVP.length}}catch(x){}}
+    if(!d)throw 0;osmFail=0;
     const cand=d.elements.filter(e=>e.geometry);
     const segD=(p,a,b)=>{const k=Math.cos(p.lat*Math.PI/180),ax=(a.lon-p.lon)*k,ay=a.lat-p.lat,bx=(b.lon-p.lon)*k,by=b.lat-p.lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
       let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const x=ax+t*dx,y=ay+t*dy;return Math.sqrt(x*x+y*y)*111320};
@@ -519,7 +527,7 @@ async function queryOsm(){
     }
     const sigs=d.elements.filter(e=>e.type==='node'&&e.tags).map(e=>({lat:e.lat,lon:e.lon,kind:e.tags.highway==='stop'?'stop':'feu'}));
     osm={way:best&&best.w,next,sigs};drawSigs();
-  }catch(e){}
+  }catch(e){osmFail++;ospQ.t=Date.now()-25000+Math.min(30000,4000*osmFail)} // nouvel essai bientôt
   ospBusy=false;if(dOn)renderDrive();
 }
 
@@ -562,7 +570,7 @@ async function fromUrl(){
 // ---- carte 2D de secours quand la 3D (WebGL) n'est pas disponible sur le téléphone ----
 const ARROW='<svg class="darrow" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#fff"/><path d="M24 8l11 28-11-6-11 6z" fill="#1f6feb"/></svg>';
 let d2=null,d2mk=null,d2t=null;
-function fallback2d(){
+function fallback2d(why){
   if(d2)return;
   if(!window.L){$('dload').textContent='Carte indisponible (connexion ?)';return}
   try{if(dmap)dmap.remove()}catch(e){}dmap=null;dmk=null;
@@ -571,7 +579,7 @@ function fallback2d(){
   d2t=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(d2);
   const c=pos?[pos.lat,pos.lon]:[45.5,-73.6];d2.setView(c,17);
   d2mk=L.marker(c,{icon:L.divIcon({className:'',html:'<div style="width:46px;height:46px;transition:transform .5s">'+ARROW+'</div>',iconSize:[46,46],iconAnchor:[23,23]})}).addTo(d2);
-  $('dload').hidden=true;toast('Carte 2D : la 3D n\'est pas disponible sur ce téléphone');
+  $('dload').hidden=true;toast(why==='webgl'?'Carte 2D : la 3D (WebGL) est bloquée sur ce téléphone':why==='slow'?'Carte 2D : la 3D met trop de temps à charger':'Carte 2D : la 3D n\'a pas pu démarrer');
   drawSigs();follow3d(true);
 }
 
