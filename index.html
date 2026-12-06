@@ -508,7 +508,7 @@ function renderDrive(){
   const nm=(way&&way.tags.name)||curRoad;
   if(lim&&nm){if(limMem[nm]!==lim){limMem[nm]=lim;try{localStorage.setItem('osj_lims',JSON.stringify(limMem))}catch(e){}}}
   else if(!lim&&nm&&limMem[nm]){lim=limMem[nm];limNote='mémorisée'}
-  if(!lim)limNote=osmFail?'serveur indisponible':(way?'non indiquée':'recherche…');
+  if(!lim)limNote=ospBusy&&!osm?'recherche…':osmFail?'serveur indisponible':(way?'non indiquée':'recherche…');
   $('dlimt').textContent=limNote;
   $('dlim').textContent=lim||'?';$('dlim').classList.toggle('none',!lim);
   $('dlim').setAttribute('aria-label',lim?'Limite '+lim+' km/h':'Limite inconnue');
@@ -535,14 +535,13 @@ const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.c
 async function queryOsm(){
   if(ospBusy||!pos)return;ospBusy=true;const at={...pos};ospQ={at,t:Date.now()};
   const H='motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service';
-  const q='[out:json][timeout:12];way(around:30,'+at.lat+','+at.lon+')[highway~"^('+H+')$"]->.c;.c out body geom;node(w.c)->.n;way(bn.n)[highway][name];out body;node(around:400,'+at.lat+','+at.lon+')[highway~"^(traffic_signals|stop)$"];out;';
+  const q='[out:json][timeout:25];way(around:30,'+at.lat+','+at.lon+')[highway~"^('+H+')$"]->.c;.c out body geom;node(w.c)->.n;way(bn.n)[highway][name];out body;node(around:300,'+at.lat+','+at.lon+')[highway~"^(traffic_signals|stop)$"];out;';
   try{
-    let d=null;
-    // plusieurs serveurs Overpass : si l'un est saturé, on essaie le suivant
-    for(let k=0;k<OVP.length&&!d;k++){const url=OVP[(ovpI+k)%OVP.length];
-      try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
-        const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});
-        clearTimeout(tm);if(r.ok){d=await r.json();ovpI=(ovpI+k)%OVP.length}}catch(x){}}
+    // les 3 serveurs Overpass en même temps : on garde la première réponse (ils peuvent mettre 10 à 20 s)
+    const one=url=>new Promise((ok,ko)=>{const ac=new AbortController(),tm=setTimeout(()=>{ac.abort();ko(0)},28000);
+      fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal})
+        .then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{clearTimeout(tm);if(j&&j.elements)ok(j);else ko(0)}).catch(e=>{clearTimeout(tm);ko(e)})});
+    let d=null;try{d=await Promise.any(OVP.map(one))}catch(x){}
     if(!d)throw 0;osmFail=0;
     const cand=d.elements.filter(e=>e.geometry);
     const segD=(p,a,b)=>{const k=Math.cos(p.lat*Math.PI/180),ax=(a.lon-p.lon)*k,ay=a.lat-p.lat,bx=(b.lon-p.lon)*k,by=b.lat-p.lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
@@ -562,7 +561,7 @@ async function queryOsm(){
     }
     const sigs=d.elements.filter(e=>e.type==='node'&&e.tags).map(e=>({lat:e.lat,lon:e.lon,kind:e.tags.highway==='stop'?'stop':'feu'}));
     osm={way:best&&best.w,next,sigs};drawSigs();
-  }catch(e){osmFail++;ospQ.t=Date.now()-25000+Math.min(30000,4000*osmFail)} // nouvel essai bientôt
+  }catch(e){osmFail++;ospQ.t=Date.now()-25000+Math.min(60000,10000*osmFail)} // nouvel essai bientôt
   ospBusy=false;if(dOn)renderDrive();
 }
 
