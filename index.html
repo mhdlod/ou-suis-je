@@ -99,21 +99,26 @@ html[data-theme=dark] .leaflet-control-attribution a{color:#6ea8ff}
 .dpanel{position:absolute;z-index:2;background:rgba(14,19,27,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html[data-theme=light] .dpanel{background:rgba(255,255,255,.94);color:#14213d}
 #dtop{top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 74px);padding:12px 16px}
-#dstreet{font-size:clamp(22px,6.5vw,30px);font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dnext{font-size:15px;font-weight:700;opacity:.8;margin-top:3px}
+#dstreet{font-size:clamp(30px,9vw,44px);font-weight:900;line-height:1.08;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+#dnext{font-size:clamp(18px,5vw,22px);font-weight:800;opacity:.9;margin-top:6px;line-height:1.25}
+#dsig{display:flex;align-items:center;gap:10px;font-size:clamp(20px,5.6vw,26px);font-weight:900;margin-top:8px}
+#dsig:empty{display:none}
+.sigico{width:30px;height:30px;flex:none}
 #dnext:empty{display:none}
 #dx{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);width:56px;height:56px;border-radius:50%;justify-content:center;padding:0;font-size:22px;background:rgba(14,19,27,.88);color:#fff}
 html[data-theme=light] #dx{background:#fff;color:#14213d}
 #dspd{left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);padding:12px 16px;display:flex;align-items:center;gap:14px}
-#dv{font-size:56px;font-weight:900;line-height:.9;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+#dv{font-size:clamp(64px,19vw,84px);font-weight:900;line-height:.9;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
 #dvu{font-size:13px;font-weight:800;opacity:.7;text-align:center}
 #dspd.over{background:#e5372b;color:#fff}
-#dlim{width:62px;height:62px;border-radius:50%;background:#fff;border:6px solid #e5372b;color:#111;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900}
+#dlim{width:78px;height:78px;border-radius:50%;background:#fff;border:8px solid #e5372b;color:#111;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
 #dlim.none{border-color:#9aa6ba;color:#9aa6ba;font-size:14px}
 #dinfo{right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);padding:10px 14px;text-align:right;min-width:120px}
-#dclock{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
-#ddir{font-size:15px;font-weight:800;opacity:.75}
-#ddest{margin-top:8px;min-height:44px;width:100%;justify-content:center;background:var(--main);color:#fff}
+#dclock{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
+#ddir{font-size:18px;font-weight:800;opacity:.75}
+#ddest{margin-top:8px;min-height:40px;width:100%;justify-content:center;background:rgba(255,255,255,.14);color:inherit;font-size:14px}
+html[data-theme=light] #ddest{background:#eaf2ff;color:#1f6feb}
+.sigmk{width:26px;height:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 #dd{display:none;margin-top:6px;text-align:right}
 #dd b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
 #dd span{font-size:14px;font-weight:700;opacity:.8}
@@ -134,7 +139,7 @@ html[data-theme=light] #dx{background:#fff;color:#14213d}
 
 <section id="drive" hidden aria-label="Mode conduite">
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
-  <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div></div>
+  <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
   <button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button>
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div id="dlim" class="none" aria-label="Limite de vitesse">—</div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
@@ -464,6 +469,7 @@ function renderDrive(){
   const way=osm&&osm.way, name=(way&&way.tags.name)||curRoad||$('a1').textContent||'—';
   $('dstreet').textContent=name;
   $('dnext').textContent=osm&&osm.next?'Prochaine : '+osm.next.name+' · '+km(osm.next.d):'';
+  const sg=sigAhead();$('dsig').innerHTML=sg?(sg.kind==='stop'?STOP:LIGHT)+'<span>'+(sg.kind==='stop'?'Arrêt':'Feu')+' dans '+km(Math.round(sg.d/10)*10)+'</span>':'';
   const lim=way?parseLim(way.tags):null;
   $('dlim').textContent=lim||'?';$('dlim').classList.toggle('none',!lim);
   $('dlim').setAttribute('aria-label',lim?'Limite '+lim+' km/h':'Limite inconnue');
@@ -488,7 +494,7 @@ function parseLim(t){
 async function queryOsm(){
   if(ospBusy||!pos)return;ospBusy=true;const at={...pos};ospQ={at,t:Date.now()};
   const H='motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service';
-  const q='[out:json][timeout:12];way(around:30,'+at.lat+','+at.lon+')[highway~"^('+H+')$"]->.c;.c out body geom;node(w.c)->.n;way(bn.n)[highway][name];out body;';
+  const q='[out:json][timeout:12];way(around:30,'+at.lat+','+at.lon+')[highway~"^('+H+')$"]->.c;.c out body geom;node(w.c)->.n;way(bn.n)[highway][name];out body;node(around:400,'+at.lat+','+at.lon+')[highway~"^(traffic_signals|stop)$"];out;';
   try{
     const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
     if(!r.ok)throw 0;const d=await r.json();
@@ -504,13 +510,29 @@ async function queryOsm(){
       if(!best||score<best.s)best={w,s:score}}
     let next=null;
     if(best){
-      const w=best.w,others=d.elements.filter(e=>!e.geometry&&e.tags&&e.tags.name&&e.tags.name!==w.tags.name);
+      const w=best.w,others=d.elements.filter(e=>e.type==='way'&&!e.geometry&&e.tags&&e.tags.name&&e.tags.name!==w.tags.name);
       w.nodes.forEach((id,i)=>{const o=others.find(e=>e.nodes.includes(id));if(!o)return;const pt=w.geometry[i],dd=dist(pos,pt);
         if(dd<15||angDiff(brg(pos,pt),heading)>50)return;if(!next||dd<next.d)next={name:o.tags.name,d:dd}});
     }
-    osm={way:best&&best.w,next};
+    const sigs=d.elements.filter(e=>e.type==='node'&&e.tags).map(e=>({lat:e.lat,lon:e.lon,kind:e.tags.highway==='stop'?'stop':'feu'}));
+    osm={way:best&&best.w,next,sigs};drawSigs();
   }catch(e){}
   ospBusy=false;if(dOn)renderDrive();
+}
+
+// ---- feux de circulation et arrêts (OpenStreetMap) ----
+const LIGHT='<svg class="sigico" viewBox="0 0 24 24"><rect x="7" y="1.5" width="10" height="21" rx="3" fill="#222"/><circle cx="12" cy="6" r="2.4" fill="#ff4d3d"/><circle cx="12" cy="12" r="2.4" fill="#ffc23d"/><circle cx="12" cy="18" r="2.4" fill="#2bd96b"/></svg>';
+const STOP='<svg class="sigico" viewBox="0 0 24 24"><path d="M8 1.5h8l6.5 6.5v8L16 22.5H8L1.5 16V8z" fill="#e5372b" stroke="#fff" stroke-width="1.5"/><text x="12" y="15" font-size="6.6" font-weight="900" text-anchor="middle" fill="#fff" font-family="Arial">ARRÊT</text></svg>';
+let sigMk=[];
+function drawSigs(){
+  if(!dmap||!window.maplibregl)return;sigMk.forEach(m=>m.remove());sigMk=[];
+  for(const g of (osm&&osm.sigs||[]).slice(0,40)){const el=document.createElement('div');el.innerHTML=(g.kind==='stop'?STOP:LIGHT).replace('sigico','sigmk');
+    sigMk.push(new maplibregl.Marker({element:el}).setLngLat([g.lon,g.lat]).addTo(dmap))}
+}
+function sigAhead(){
+  if(!osm||!osm.sigs||!pos)return null;let b=null;
+  for(const g of osm.sigs){const d=dist(pos,g);if(d<8||d>350)continue;if(spd>3&&angDiff(brg(pos,g),heading)>35)continue;if(!b||d<b.d)b={...g,d}}
+  return b;
 }
 
 // ---- destination facultative ----
