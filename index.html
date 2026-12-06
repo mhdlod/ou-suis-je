@@ -155,6 +155,7 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
 #dd{text-align:center!important}
 #ddest{margin-top:10px!important;background:#1f6feb!important;color:#fff!important;font-weight:700;min-height:44px!important;font-size:15px!important}
 @media (orientation:landscape){#dbot{left:auto;width:min(560px,60vw)}}
+#dview{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 80px);right:calc(env(safe-area-inset-right) + 10px);width:60px;height:60px;border-radius:50%;justify-content:center;padding:0;font-size:18px;font-weight:800;background:var(--dbg);color:var(--dt);border:1px solid var(--dbd);box-shadow:0 6px 18px rgba(16,42,90,.18)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -167,6 +168,7 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
   <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
   <button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button>
+  <button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button>
   <div id="dbot">
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
@@ -432,7 +434,7 @@ setInterval(()=>{renderCar();renderVis()},30000);
 // ================= MODE CONDUITE =================
 let dmap=null,dmk=null,dOn=false,wake=null,prev=null,heading=0,ospQ=null,ospBusy=false,osm=null,dest=null,dRoute=null,dRouteBusy=false,sndOn=false,overBeeped=false,actx=null;
 try{sndOn=localStorage.getItem('osj_snd')==='1'}catch(e){}
-const DIRS=['N','NE','E','SE','S','SO','O','NO'];let limMem={};try{limMem=JSON.parse(localStorage.getItem('osj_lims'))||{}}catch(e){}
+const DIRS=['N','NE','E','SE','S','SO','O','NO'];let view3d=true;try{view3d=localStorage.getItem('osj_view')!=='2d'}catch(e){}let limMem={};try{limMem=JSON.parse(localStorage.getItem('osj_lims'))||{}}catch(e){}
 const brg=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return (Math.atan2(y,x)/r+360)%360};
 const angDiff=(a,b)=>Math.abs(((a-b+540)%360)-180);
 const styleUrl=()=>'https://tiles.openfreemap.org/styles/liberty';
@@ -457,10 +459,10 @@ async function openDrive(){
     const c=pos?[pos.lon,pos.lat]:[-73.6,45.5];
     const cv=document.createElement('canvas');if(!(cv.getContext('webgl2')||cv.getContext('webgl'))){fallback2d('webgl');return}
     try{
-      dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:62,bearing:heading,attributionControl:{compact:true},dragRotate:false});
+      dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:view3d?62:0,bearing:heading,attributionControl:{compact:true},dragRotate:false});
     }catch(e){dmap=null;fallback2d('init');return}
     let loaded=false,styled=false;
-    dmap.on('style.load',()=>{styled=true;add3d()});
+    dmap.on('style.load',()=>{styled=true;add3d();applyView(false)});
     dmap.on('load',()=>{loaded=true;$('dload').hidden=true});
     let lastErr='';dmap.on('error',e=>{lastErr=String(e&&e.error&&e.error.message||'');if(!loaded&&/webgl/i.test(lastErr))fallback2d('webgl')});
     setTimeout(()=>{if(!styled&&dmap)fallback2d(lastErr?'err':'slow')},15000); // si la 3D ne démarre pas, carte 2D de secours
@@ -469,6 +471,7 @@ async function openDrive(){
     el.innerHTML=ARROW;
     dmk=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(c).addTo(dmap);
   }else{dmap.resize()}
+  applyView(false);
   if(pos)follow3d(true);
   renderSnd();
 }
@@ -482,7 +485,7 @@ function follow3d(jump){
     d2.setView([pos.lat,pos.lon],Math.round(Math.max(16,18-spd/40)),{animate:!jump});return}
   if(!dmap||!pos)return;
   dmk.setLngLat([pos.lon,pos.lat]).setRotation(heading);
-  const o={center:[pos.lon,pos.lat],bearing:heading,pitch:62,zoom:Math.max(15.5,17.5-(curSpd()/40))};
+  const o={center:[pos.lon,pos.lat],bearing:heading,pitch:view3d?62:0,zoom:Math.max(15.5,17.5-(curSpd()/40))};
   jump?dmap.jumpTo(o):dmap.easeTo({...o,duration:900,easing:t=>t});
 }
 let spd=0;const curSpd=()=>spd;
@@ -601,6 +604,16 @@ async function fromUrl(){
   if(d){const r=await resolvePlace(d);if(r){await openDrive();setDest(r)}else toast(resolveErr)}
 }
 
+// ---- bascule 2D / 3D (comme Plans) ----
+function applyView(anim){
+  $('dview').textContent=view3d?'2D':'3D';$('dview').setAttribute('aria-label',view3d?'Passer en vue 2D':'Passer en vue 3D');
+  $('dview').hidden=!!d2;
+  if(!dmap)return;
+  try{for(const l of dmap.getStyle().layers)if(l.type==='fill-extrusion')dmap.setLayoutProperty(l.id,'visibility',view3d?'visible':'none')}catch(e){}
+  dmap.easeTo({pitch:view3d?62:0,duration:anim?700:0});
+}
+$('dview').addEventListener('click',()=>{view3d=!view3d;try{localStorage.setItem('osj_view',view3d?'3d':'2d')}catch(e){}applyView(true);toast(view3d?'Vue 3D':'Vue 2D',$('dview'))});
+
 // ---- carte 2D de secours quand la 3D (WebGL) n'est pas disponible sur le téléphone ----
 const ARROW='<svg class="darrow" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#fff"/><path d="M24 8l11 28-11-6-11 6z" fill="#1f6feb"/></svg>';
 let d2=null,d2mk=null,d2t=null;
@@ -613,7 +626,7 @@ function fallback2d(why){
   d2t=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(d2);
   const c=pos?[pos.lat,pos.lon]:[45.5,-73.6];d2.setView(c,17);
   d2mk=L.marker(c,{icon:L.divIcon({className:'',html:'<div style="width:46px;height:46px;transition:transform .5s">'+ARROW+'</div>',iconSize:[46,46],iconAnchor:[23,23]})}).addTo(d2);
-  $('dload').hidden=true;toast(why==='webgl'?'Carte 2D : la 3D (WebGL) est bloquée sur ce téléphone':why==='slow'?'Carte 2D : la 3D met trop de temps à charger':'Carte 2D : la 3D n\'a pas pu démarrer');
+  $('dview').hidden=true;$('dload').hidden=true;toast(why==='webgl'?'Carte 2D : la 3D (WebGL) est bloquée sur ce téléphone':why==='slow'?'Carte 2D : la 3D met trop de temps à charger':'Carte 2D : la 3D n\'a pas pu démarrer');
   drawSigs();follow3d(true);
 }
 
