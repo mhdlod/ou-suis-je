@@ -146,7 +146,8 @@ html[data-theme=light] #ddest{background:#eaf2ff;color:#1f6feb}
     <button id="ddest" type="button">Destination</button></div>
   <div class="dpanel" id="dsheet" hidden>
     <div class="lrow"><h2 style="font-size:22px;font-weight:900">Destination</h2><button id="dsx" class="ico" type="button" aria-label="Fermer">✕</button></div>
-    <form id="dsf"><input id="dsq" placeholder="Lieu ou adresse" aria-label="Lieu ou adresse"><button class="go" type="submit">Go</button></form>
+    <form id="dsf"><input id="dsq" placeholder="Lieu, adresse ou lien Google Maps" aria-label="Lieu ou adresse"><button class="go" type="submit">Go</button></form>
+    <button class="big paste" type="button" id="dpaste" style="margin-top:8px">📋 Coller depuis Google Maps</button>
     <ul id="dsl"></ul>
     <button id="dsnd" type="button"></button>
   </div>
@@ -374,20 +375,15 @@ $('carl').addEventListener('click',openCar);
 
 function openVis(){
   sheet='vis';
-  openSheet('À visiter','<form id="vf"><input id="vq" placeholder="Lieu ou adresse" aria-label="Lieu ou adresse"><button class="go" type="submit">Ajouter</button></form>'+
+  openSheet('À visiter','<form id="vf"><input id="vq" placeholder="Lieu, adresse ou lien Google Maps" aria-label="Lieu ou adresse"><button class="go" type="submit">Ajouter</button></form>'+
+   '<button class="big paste" type="button" id="vpaste">📋 Coller depuis Google Maps</button>'+
    '<button class="big" type="button" id="vhere">'+FLAG+'&nbsp;Ajouter l\'endroit où je suis</button><p id="vm" class="lbl" style="margin-top:6px"></p>');
   renderVis();
-  $('vf').onsubmit=async e=>{
-    e.preventDefault();const q=$('vq').value.trim();if(!q)return;$('vm').textContent='Recherche…';
-    try{
-      let u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q);
-      if(pos)u+='&viewbox='+(pos.lon-1)+','+(pos.lat+1)+','+(pos.lon+1)+','+(pos.lat-1); // préfère les résultats proches
-      const d=await (await fetch(u)).json();
-      if(!d.length){$('vm').textContent='Introuvable. Ajoutez la ville.';return}
-      addVisit({lat:+d[0].lat,lon:+d[0].lon,name:d[0].name||d[0].display_name.split(',')[0],sub:d[0].display_name.split(',').slice(1,3).join(',').trim()});
-      $('vq').value='';$('vm').textContent='';
-    }catch(err){$('vm').textContent='Recherche impossible, vérifiez la connexion.'}
-  };
+  const addFrom=async q=>{if(!q)return;$('vm').textContent='Recherche…';
+    const r=await resolvePlace(q);if(!r){$('vm').textContent=resolveErr;return}
+    addVisit(r);$('vq').value='';$('vm').textContent=''};
+  $('vf').onsubmit=e=>{e.preventDefault();addFrom($('vq').value.trim())};
+  $('vpaste').onclick=async()=>{const t=await readClip();if(t){$('vq').value=t.split('\n')[0];addFrom(t)}else $('vm').textContent='Rien à coller : touchez longuement la case puis « Coller ».'};
   $('vhere').onclick=()=>{if(!pos){$('vm').textContent='Attendez la position.';return}addVisit({lat:pos.lat,lon:pos.lon,name:$('a1').textContent,sub:$('a2').textContent.split(',').slice(0,2).join(',')})};
 }
 function addVisit(v){v.at=Date.now();visits.unshift(v);save('osj_visits',visits);pins();renderVis();toast('Ajouté : '+v.name)}
@@ -527,6 +523,42 @@ async function queryOsm(){
   ospBusy=false;if(dOn)renderDrive();
 }
 
+// ---- coller un lieu depuis Google Maps (texte, adresse ou lien) ----
+let resolveErr='';
+async function readClip(){try{return ((await navigator.clipboard.readText())||'').trim()}catch(e){return ''}}
+function parsePlace(t){
+  t=String(t||'').trim();
+  let m=t.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)||t.match(/[?&](?:q|ll|query|destination|daddr|center)=(-?\d{1,2}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)/i)||t.match(/^\s*(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})\s*$/);
+  let qn=t.match(/[?&](?:q|query|destination|daddr)=([^&#]+)/i);
+  let place=t.match(/\/maps\/place\/([^/@?]+)/);
+  const lines=t.replace(/https?:\/\/\S+/g,'').split(/\n|\r/).map(x=>x.trim()).filter(Boolean);
+  let name=lines[0]||'';
+  if(!name&&place)name=decodeURIComponent(place[1].replace(/\+/g,' '));
+  if(!name&&qn&&!/^-?\d/.test(qn[1]))name=decodeURIComponent(qn[1].replace(/\+/g,' '));
+  return {coords:m?{lat:+m[1],lon:+m[2]}:null,name,queries:[lines.join(', '),lines.slice(1).join(', '),name].filter((v,i,a)=>v&&a.indexOf(v)===i),shortLink:/goo\.gl|g\.co\//.test(t)};
+}
+async function geocode(q){
+  let u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q);
+  if(pos)u+='&viewbox='+(pos.lon-1)+','+(pos.lat+1)+','+(pos.lon+1)+','+(pos.lat-1);
+  const d=await (await fetch(u)).json();return d[0]||null;
+}
+async function resolvePlace(t){
+  const p=parsePlace(t);resolveErr='';
+  if(p.coords)return {lat:p.coords.lat,lon:p.coords.lon,name:p.name||'Lieu collé',sub:''};
+  try{
+    for(const q of p.queries){const d=await geocode(q);if(d)return {lat:+d.lat,lon:+d.lon,name:p.name||d.name||d.display_name.split(',')[0],sub:d.display_name.split(',').slice(1,3).join(',').trim()}}
+    resolveErr=p.shortLink&&!p.queries.length?'Ce lien court ne contient pas l\'adresse. Dans Google Maps, copiez plutôt l\'adresse.':'Introuvable. Ajoutez la ville.';
+  }catch(e){resolveErr='Recherche impossible, vérifiez la connexion.'}
+  return null;
+}
+// lien de raccourci iPhone : ?visite=… ajoute un lieu, ?destination=… lance le mode conduite
+async function fromUrl(){
+  const u=new URLSearchParams(location.search),v=u.get('visite')||u.get('visit'),d=u.get('destination')||u.get('dest');
+  if(!v&&!d)return;history.replaceState(null,'',location.pathname);
+  if(v){const r=await resolvePlace(v);if(r){visits.unshift({...r,at:Date.now()});save('osj_visits',visits);pins();toast('Ajouté : '+r.name)}else toast(resolveErr)}
+  if(d){const r=await resolvePlace(d);if(r){await openDrive();setDest(r)}else toast(resolveErr)}
+}
+
 // ---- carte 2D de secours quand la 3D (WebGL) n'est pas disponible sur le téléphone ----
 const ARROW='<svg class="darrow" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#fff"/><path d="M24 8l11 28-11-6-11 6z" fill="#1f6feb"/></svg>';
 let d2=null,d2mk=null,d2t=null;
@@ -589,11 +621,9 @@ $('ddest').addEventListener('click',openDS);
 $('dsx').addEventListener('click',()=>$('dsheet').hidden=true);
 $('dsl').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;$('dsheet').hidden=true;
   if(b.dataset.i==='stop'){setDest(null);return}const v=visits[+b.dataset.i];setDest({lat:v.lat,lon:v.lon,name:v.name})});
-$('dsf').addEventListener('submit',async e=>{e.preventDefault();const q=$('dsq').value.trim();if(!q)return;
-  try{let u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q);
-    if(pos)u+='&viewbox='+(pos.lon-1)+','+(pos.lat+1)+','+(pos.lon+1)+','+(pos.lat-1);
-    const d=await (await fetch(u)).json();if(!d.length){toast('Lieu introuvable');return}
-    $('dsq').value='';$('dsheet').hidden=true;setDest({lat:+d[0].lat,lon:+d[0].lon,name:d[0].name||d[0].display_name.split(',')[0]})}catch(err){toast('Recherche impossible')}});
+async function destFrom(q){if(!q)return;const r=await resolvePlace(q);if(!r){toast(resolveErr);return}$('dsq').value='';$('dsheet').hidden=true;setDest(r)}
+$('dsf').addEventListener('submit',e=>{e.preventDefault();destFrom($('dsq').value.trim())});
+$('dpaste').addEventListener('click',async()=>{const t=await readClip();if(t)destFrom(t);else toast('Rien à coller')});
 
 // ---- alerte sonore de vitesse (désactivée par défaut) ----
 function renderSnd(){$('dsnd').textContent=sndOn?'🔔 Alerte sonore de vitesse : activée':'🔕 Alerte sonore de vitesse : désactivée'}
@@ -611,7 +641,7 @@ const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u)};
 const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
 const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
 applyTheme(document.documentElement.dataset.theme||'light');
-drawHome();pins();showHome(false);renderCar();start();
+drawHome();pins();showHome(false);renderCar();start();fromUrl();
 }
 </script>
 </body>
