@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Où suis-je">
 <title>Où suis-je ?</title>
+<script>try{var t=localStorage.getItem("osj_theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -78,6 +79,19 @@ button:active,.btn:active{transform:scale(.93);filter:brightness(1.12) saturate(
 #toast.show{transform:translate(-50%,0)}
 .carpin,.vpin{animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{0%{transform:translateY(-40px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+html[data-theme=dark]{--ink:#eef2f8;--mute:#9aa6ba;--card:#171d29;--soft:#24314a;--vio:#6ea8ff;--main:#2f6fe0;--main-d:#1f5bc4;color-scheme:dark}
+html[data-theme=dark],html[data-theme=dark] body{background:#0e131b}
+html[data-theme=dark] .card{box-shadow:0 12px 30px rgba(0,0,0,.5)}
+html[data-theme=dark] #carl{background:rgba(255,255,255,.16)!important;color:#fff!important}
+html[data-theme=dark] #recenter,html[data-theme=dark] #toast{background:var(--card);color:var(--ink)}
+html[data-theme=dark] #sl li{border-top-color:#263247}
+html[data-theme=dark] input::placeholder{color:#7f8aa0}
+html[data-theme=dark] #bot input{background:rgba(255,255,255,.92);color:#14213d}
+html[data-theme=dark] .leaflet-control-attribution{background:rgba(23,29,41,.8);color:#9aa6ba}
+html[data-theme=dark] .leaflet-control-attribution a{color:#6ea8ff}
+.trow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#theme{min-height:36px;width:36px;padding:0;justify-content:center;border-radius:50%;flex:none}
+#theme svg{width:18px;height:18px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -87,7 +101,7 @@ button:active,.btn:active{transform:scale(.93);filter:brightness(1.12) saturate(
 <div id="toast" role="status" aria-live="polite"></div>
 
 <section class="card" id="top" aria-live="polite">
-  <div class="live"><span class="dot" id="dot"></span><span id="st">Recherche de votre position…</span></div>
+  <div class="trow"><div class="live"><span class="dot" id="dot"></span><span id="st">Recherche de votre position…</span></div><button id="theme" type="button" aria-label="Mode jour ou nuit"></button></div>
   <p id="a1">—</p>
   <p id="a2"></p>
 </section>
@@ -145,10 +159,25 @@ function toast(t,el,undo){const x=$('toast');x.textContent='✓ '+t;
   if(el){el.classList.remove('done');void el.offsetWidth;el.classList.add('done')}if(navigator.vibrate)navigator.vibrate(30)}
 document.addEventListener('touchstart',()=>{},{passive:true}); // active l'effet :active sur iPhone
 const msg=t=>$('msg').textContent=t||'';
+// ---- Mode jour / nuit : suit le réglage du téléphone, ou votre choix ----
+let tiles=null;
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const tileUrl=()=>'https://{s}.basemaps.cartocdn.com/'+(isDark()?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png';
+function applyTheme(t,user){
+  document.documentElement.dataset.theme=t;if(user)try{localStorage.setItem('osj_theme',t)}catch(e){}
+  $('theme').innerHTML=t==='dark'?SUN:MOON;$('theme').setAttribute('aria-label',t==='dark'?'Passer en mode jour':'Passer en mode nuit');
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#0e131b':'#1f6feb';
+  if(tiles)tiles.setUrl(tileUrl());
+}
+$('theme').addEventListener('click',()=>{applyTheme(isDark()?'light':'dark',true);toast(isDark()?'Mode nuit':'Mode jour',$('theme'))});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{let u=null;try{u=localStorage.getItem('osj_theme')}catch(x){}if(!u)applyTheme(e.matches?'dark':'light')});
+
 
 if(window.L){
   map=L.map('map',{zoomControl:false,attributionControl:true}).setView([45.5,-73.6],4);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  tiles=L.tileLayer(tileUrl(),{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
   map.on('dragstart',()=>follow=false);
 }
 
@@ -324,6 +353,7 @@ setInterval(()=>{renderCar();renderVis()},30000);
 
 const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
 const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
+applyTheme(document.documentElement.dataset.theme||'light');
 drawHome();pins();showHome(false);renderCar();start();
 }
 </script>
