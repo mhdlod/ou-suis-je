@@ -3,281 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5d63">
+<meta name="theme-color" content="#0f1a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Où suis-je">
 <title>Où suis-je ?</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-/* VOICE calme et directe, une boussole de poche
-   IDEA une carte de randonnée avec son cartouche de position
-   PICTURE la carte plein écran, le point bleu et son cercle de précision
-   COLOUR sarcelle profond, blanc, accent corail pour le point ; nuit #0d1416
-   LAYOUT carte en haut (55 %), fiche de position glissée dessous */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6670,#9aa8ae);--teal:#0b5d63;--card:light-dark(#f3f6f7,#152126);--acc:#e8553e;--line:light-dark(#dde3e6,#24333a)}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
-header{background:var(--teal);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:12px}
-header h1{font-size:20px;margin:0;flex:1;line-height:1.1}
-#map{flex:0 0 52vh;min-height:260px;background:var(--card)}
-main{flex:1;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);max-width:640px;width:100%;margin:0 auto}
-#status{font-size:14px;color:var(--mute);margin:0 0 8px;min-height:21px}
-#addr{font-size:24px;line-height:1.2;font-weight:650;margin:0 0 6px;text-wrap:balance}
-#addr2{color:var(--mute);margin:0 0 14px}
-.coords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
-.coords div{background:var(--card);border-radius:12px;padding:10px 12px}
-.coords span{display:block;font-size:13px;color:var(--mute)}
-.coords b{font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button,.btn{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#locate{background:#fff;color:var(--teal);border:0;font-weight:600}
-.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
-#err{display:none;background:light-dark(#fdecea,#3a1a16);border-radius:12px;padding:12px;margin-bottom:14px}
-.note{font-size:13px;color:var(--mute);margin-top:18px}
-.pulse{width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 0 rgba(232,85,62,.6);animation:p 2s infinite}
-.sec{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.sec h2{font-size:18px;margin:0 0 10px}
-#home{background:var(--card);border-radius:14px;padding:14px}
-#home .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
-#home .sub{color:var(--mute);font-size:14px}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 140px}
-input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-ul{list-style:none;padding:0;margin:0}
-li.pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
-li.pl .t{flex:1 1 160px}
-li.pl .t b{display:block}
-li.pl .t span{font-size:14px;color:var(--mute)}
-.tag{font-size:13px;padding:2px 8px;border-radius:10px;background:var(--card);white-space:nowrap}
-.sm{min-height:40px;padding:0 12px;font-size:15px}
-.empty{color:var(--mute);font-size:15px}
-.pin{width:14px;height:14px;border-radius:50%;background:var(--teal);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.pin.home{background:#2a7de1}.pin.car{background:#7a4cc2}
-@keyframes p{70%{box-shadow:0 0 0 16px rgba(232,85,62,0)}100%{box-shadow:0 0 0 0 rgba(232,85,62,0)}}
-@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
-@media(min-width:900px){body{flex-direction:row;flex-wrap:wrap}header{flex:0 0 100%}#map{flex:1 1 60%;height:auto}main{flex:0 0 420px;margin:0}}
+/* Une seule page, sans défilement : la carte en fond, deux cartouches flottants.
+   Haut : l'adresse complète. Bas : la distance jusqu'au domicile. */
+:root{--ink:#fff;--mute:rgba(255,255,255,.66);--glass:rgba(15,26,28,.86);--acc:#ff5a3c;--ok:#3ddc84}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overflow:hidden;background:#0f1a1c}
+body{font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#map{position:fixed;inset:0;z-index:0}
+.card{position:fixed;left:12px;right:12px;z-index:500;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:22px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.35);max-width:560px;margin:0 auto}
+#top{top:calc(env(safe-area-inset-top) + 10px)}
+#bot{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.live{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#888;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 0 0 rgba(61,220,132,.7);animation:b 2s infinite}
+@keyframes b{70%{box-shadow:0 0 0 7px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+#a1{font-size:clamp(22px,6.4vw,28px);font-weight:700;line-height:1.15;text-wrap:balance}
+#a2{font-size:16px;color:var(--mute);margin-top:4px;text-wrap:balance}
+.lbl{font-size:13px;color:var(--mute)}
+.dist{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:2px}
+#d1{font-size:clamp(34px,11vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#d2{font-size:17px;color:var(--mute);white-space:nowrap}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+button,.btn{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.go{background:var(--acc);font-weight:600}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+form{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;flex:1 1 180px}
+input::placeholder{color:var(--mute)}
+#msg{font-size:13px;color:#ffb4a6;margin-top:6px;min-height:0}
+#msg:empty{display:none}
+#recenter{position:fixed;right:16px;z-index:500;bottom:calc(env(safe-area-inset-bottom) + 190px);width:46px;height:46px;padding:0;justify-content:center;border-radius:50%;background:var(--glass);font-size:20px}
+.me{width:20px;height:20px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,90,60,.25)}
+.hm{width:16px;height:16px;border-radius:5px;background:#2a7de1;border:3px solid #fff}
+.leaflet-control-attribution{font-size:10px;opacity:.7}
+.leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 0px)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
 </style>
 </head>
 <body>
-<header><h1>Où suis-je ?</h1><button id="locate" type="button">Actualiser</button></header>
-<div id="map" role="img" aria-label="Carte de votre position"></div>
-<main>
-  <p id="status">Recherche de votre position…</p>
-  <div id="err"></div>
-  <p id="addr">—</p>
-  <p id="addr2"></p>
-  <div class="coords">
-    <div><span>Latitude</span><b id="lat">—</b></div>
-    <div><span>Longitude</span><b id="lon">—</b></div>
-    <div><span>Précision</span><b id="acc">—</b></div>
+<div id="map" aria-hidden="true"></div>
+
+<section class="card" id="top" aria-live="polite">
+  <div class="live"><span class="dot" id="dot"></span><span id="st">Recherche de votre position…</span></div>
+  <p id="a1">—</p>
+  <p id="a2"></p>
+</section>
+
+<button id="recenter" type="button" aria-label="Recentrer sur ma position">◎</button>
+
+<section class="card" id="bot">
+  <div id="hv" hidden>
+    <div class="lbl">Distance jusqu'à mon domicile</div>
+    <div class="dist"><span id="d1">—</span><span id="d2"></span></div>
+    <div class="foot">
+      <button id="edit" type="button">Modifier le domicile</button>
+      <a id="nav" class="btn go" target="_blank" rel="noopener" href="#">Rentrer</a>
+    </div>
   </div>
-  <div class="row">
-    <button id="share" class="primary" type="button">Partager</button>
-    <button id="copy" type="button">Copier</button>
-    <a id="gmaps" class="btn" href="#" target="_blank" rel="noopener">Google Maps</a>
-    <a id="osm" class="btn" href="#" target="_blank" rel="noopener">OpenStreetMap</a>
+  <div id="hs">
+    <div class="lbl">Où est votre domicile ?</div>
+    <form id="hf">
+      <input id="hq" placeholder="Adresse du domicile" autocomplete="street-address" aria-label="Adresse du domicile">
+      <button class="go" type="submit">OK</button>
+    </form>
+    <div class="foot"><button id="here" type="button">Je suis chez moi</button><button id="cancel" type="button" hidden>Annuler</button></div>
   </div>
-  <section class="sec" aria-labelledby="h-home">
-    <h2 id="h-home">Mon domicile</h2>
-    <div id="home"><p class="empty">Aucun domicile enregistré.</p></div>
-    <form id="homeForm">
-      <input id="homeQ" placeholder="Adresse du domicile" autocomplete="street-address" aria-label="Adresse du domicile">
-      <button class="primary" type="submit">Définir</button>
-      <button id="homeHere" type="button">Je suis chez moi</button>
-    </form>
-    <p id="homeMsg" class="sub" style="color:var(--mute);font-size:14px;margin:6px 0 0"></p>
-  </section>
-  <section class="sec" aria-labelledby="h-places">
-    <h2 id="h-places">Mes lieux</h2>
-    <form id="saveForm">
-      <select id="kind" aria-label="Type de lieu">
-        <option value="car">Garé ici</option>
-        <option value="visit">À visiter</option>
-        <option value="other">Autre</option>
-      </select>
-      <input id="pname" placeholder="Nom (facultatif)" aria-label="Nom du lieu">
-      <button class="primary" type="submit">Enregistrer ma position</button>
-    </form>
-    <ul id="places"></ul>
-  </section>
-  <p class="note">Votre position reste sur votre téléphone. Vos lieux sont gardés dans ce navigateur uniquement. Les coordonnées sont envoyées à OpenStreetMap (Nominatim) pour l'adresse et à OSRM pour le temps de trajet. Carte © contributeurs OpenStreetMap.</p>
-</main>
+  <p id="msg"></p>
+</section>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-let map=null,marker=null,circle=null,pos=null,addrText='',lastGeo=null,watchId=null,timer=null;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let home=load('osj_home'),pos=null,geoAt=null,geoBusy=false,route=null,routeBusy=false,watchId=null,lastFix=0,follow=true;
+let map=null,me=null,ring=null,hm=null;
 
-function initMap(){
-  if(map||!window.L)return;
-  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([46.6,2.4],5);
+const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lon-a.lon)*r;
+  const h=Math.sin(x/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const km=m=>m<1000?Math.round(m)+' m':(m<100000?(m/1000).toFixed(1).replace('.',','):Math.round(m/1000))+' km';
+const dur=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+const msg=t=>$('msg').textContent=t||'';
+
+if(window.L){
+  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([45.5,-73.6],4);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  map.on('dragstart',()=>follow=false);
 }
-function showErr(msg){const e=$('err');e.textContent=msg;e.style.display=msg?'block':'none'}
-function dist(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;
-  const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+
+function drawHome(){
+  if(!map)return;if(hm){hm.remove();hm=null}
+  if(home)hm=L.marker([home.lat,home.lon],{icon:L.divIcon({className:'',html:'<div class="hm"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
+}
+function showHome(edit){
+  $('hv').hidden=!home||edit;$('hs').hidden=!!home&&!edit;$('cancel').hidden=!home;msg('');
+  if(home)$('nav').href='https://www.google.com/maps/dir/?api=1&destination='+home.lat+','+home.lon+'&travelmode=driving';
+  renderDist();
+}
+function renderDist(){
+  if(!home||!pos){$('d1').textContent='—';$('d2').textContent=pos?'':'en attente de la position';return}
+  const d=dist(pos,home);
+  if(d<80){$('d1').textContent='Chez vous';$('d2').textContent='';return}
+  const fresh=route&&dist(route.at,pos)<300;
+  $('d1').textContent=fresh?km(route.dist):km(d);
+  $('d2').textContent=fresh?dur(route.dur)+' en voiture':(routeBusy?'calcul du trajet…':'à vol d\'oiseau');
+}
 
 function onPos(p){
-  const {latitude:lat,longitude:lon,accuracy}=p.coords;
-  const first=!pos;pos={lat,lon,acc:accuracy};
-  showErr('');
-  $('lat').textContent=lat.toFixed(5);$('lon').textContent=lon.toFixed(5);
-  $('acc').textContent='± '+(accuracy<1000?Math.round(accuracy)+' m':(accuracy/1000).toFixed(1)+' km');
-  $('status').textContent='Mis à jour à '+new Date(p.timestamp).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('gmaps').href='https://www.google.com/maps?q='+lat+','+lon;
-  $('osm').href='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=17/'+lat+'/'+lon;
+  const {latitude:lat,longitude:lon,accuracy:acc}=p.coords;
+  const first=!pos;pos={lat,lon};lastFix=Date.now();
+  $('dot').classList.add('on');stamp();
   if(map){
     const ll=[lat,lon];
-    if(!marker){marker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pulse"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);
-      circle=L.circle(ll,{radius:accuracy,color:'#0b5d63',weight:1,fillOpacity:.12}).addTo(map)}
-    else{marker.setLatLng(ll);circle.setLatLng(ll).setRadius(accuracy)}
-    if(first)map.setView(ll,accuracy>2000?12:17);else map.panTo(ll);
+    if(!me){me=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1000}).addTo(map);
+      ring=L.circle(ll,{radius:acc,color:'#ff5a3c',weight:1,fillOpacity:.08}).addTo(map)}
+    else{me.setLatLng(ll);ring.setLatLng(ll).setRadius(acc)}
+    if(first)map.setView(ll,16);else if(follow)map.panTo(ll,{animate:true});
   }
-  maybeRoute();
-  // géocodage inverse : au plus une fois toutes les 5 s et seulement si on a bougé de 25 m
-  if(!lastGeo||dist(lastGeo,pos)>25){clearTimeout(timer);timer=setTimeout(reverse,lastGeo?5000:0)}
+  if(!geoAt||dist(geoAt,pos)>15)reverse();
+  if(home&&(!route||dist(route.at,pos)>300))getRoute();
+  renderDist();
 }
+function stamp(){
+  if(!lastFix)return;
+  const s=Math.round((Date.now()-lastFix)/1000);
+  $('st').textContent=s<10?'En direct':'Mis à jour il y a '+(s<60?s+' s':Math.round(s/60)+' min');
+}
+setInterval(stamp,5000);
 
 async function reverse(){
-  const {lat,lon}=pos;lastGeo={lat,lon};
-  if(!addrText)$('addr').textContent='Recherche de l\'adresse…';
+  if(geoBusy)return;geoBusy=true;const at={...pos};
   try{
-    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=fr&lat='+lat+'&lon='+lon);
-    if(!r.ok)throw new Error(r.status);
-    const d=await r.json(),a=d.address||{};
-    const street=[a.house_number,a.road||a.pedestrian||a.footway||a.path].filter(Boolean).join(' ');
+    const r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=fr&lat='+at.lat+'&lon='+at.lon);
+    if(!r.ok)throw 0;const d=await r.json(),a=d.address||{};
+    const street=[a.house_number,a.road||a.pedestrian||a.footway||a.path||a.cycleway].filter(Boolean).join(' ');
     const city=a.city||a.town||a.village||a.municipality||a.hamlet||'';
-    const line1=street||a.neighbourhood||a.suburb||city||d.name||'Lieu sans adresse';
-    const line2=[a.postcode,street?city:'',a.state,a.country].filter(Boolean).join(', ');
-    $('addr').textContent=line1;$('addr2').textContent=line2;
-    addrText=d.display_name||[line1,line2].join(', ');
-  }catch(e){
-    $('addr').textContent='Adresse indisponible';$('addr2').textContent='Les coordonnées restent valables. Vérifiez la connexion.';
-  }
+    const area=a.neighbourhood||a.suburb||a.quarter||'';
+    $('a1').textContent=street||area||city||d.name||'Lieu sans adresse';
+    $('a2').textContent=[street&&area,city,a.state,a.postcode,a.country].filter(Boolean).filter((v,i,x)=>x.indexOf(v)===i).join(', ');
+    geoAt=at;
+  }catch(e){if($('a1').textContent==='—')$('a1').textContent='Adresse indisponible'}
+  geoBusy=false;
+  if(pos&&dist(at,pos)>15)setTimeout(reverse,1500); // on a bougé pendant la requête
+}
+async function getRoute(){
+  if(routeBusy||!home||!pos)return;routeBusy=true;renderDist();const at={...pos};
+  try{
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+at.lon+','+at.lat+';'+home.lon+','+home.lat+'?overview=false');
+    const d=await r.json();if(!r.ok||d.code!=='Ok')throw 0;
+    route={at,dist:d.routes[0].distance,dur:d.routes[0].duration};
+  }catch(e){route=null}
+  routeBusy=false;renderDist();
 }
 
 function onErr(e){
-  const m={1:'Vous avez refusé l\'accès à la position. Autorisez-la dans les réglages du navigateur pour ce site, puis touchez Actualiser.',
-           2:'Position introuvable. Activez la localisation du téléphone (GPS) et réessayez.',
-           3:'La recherche a pris trop de temps. Touchez Actualiser.'};
-  showErr(m[e.code]||'Erreur de géolocalisation.');
-  $('status').textContent='Position non disponible';
+  $('dot').classList.remove('on');
+  $('st').textContent='Position non disponible';
+  $('a1').textContent=e.code===1?'Localisation refusée':'Position introuvable';
+  $('a2').textContent=e.code===1?'Réglages › Safari › Position › Autoriser, puis rouvrez l\'app.':'Activez la localisation du téléphone.';
 }
-
 function start(){
-  if(!('geolocation' in navigator)){showErr('Ce navigateur ne permet pas la géolocalisation.');return}
-  if(!window.isSecureContext){showErr('La géolocalisation exige une adresse en https://.');return}
-  $('status').textContent='Recherche de votre position…';
+  if(!navigator.geolocation){onErr({code:2});return}
   if(watchId!==null)navigator.geolocation.clearWatch(watchId);
-  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
 }
+// relance la localisation quand on revient sur l'app
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){geoAt=null;route=null;start()}});
 
-function summary(){return pos?(addrText?addrText+'\n':'')+pos.lat.toFixed(5)+', '+pos.lon.toFixed(5)+'\n'+$('gmaps').href:''}
-
-$('locate').addEventListener('click',()=>{lastGeo=null;addrText='';start()});
-$('copy').addEventListener('click',async()=>{
-  if(!pos)return;
-  try{await navigator.clipboard.writeText(summary());$('copy').textContent='Copié ✓'}catch(e){$('copy').textContent='Copie impossible'}
-  setTimeout(()=>$('copy').textContent='Copier',2000);
-});
-$('share').addEventListener('click',async()=>{
-  if(!pos)return;
-  if(navigator.share){try{await navigator.share({title:'Ma position',text:summary()})}catch(e){}}
-  else $('copy').click();
-});
-
-// ---- Domicile et lieux enregistrés (stockés dans ce navigateur) ----
-const KINDS={home:'Domicile',car:'Garé ici',visit:'À visiter',other:'Autre'};
-const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let home=load('osj_home'),places=load('osj_places')||[],layer=null,lastRoute=null,routeT=null;
-const fmtD=m=>m<1000?Math.round(m)+' m':(m<10000?(m/1000).toFixed(1).replace('.',','):Math.round(m/1000))+' km';
-const fmtT=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const gdir=(p,mode)=>'https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'&travelmode='+mode;
-
-function drawPins(){
-  if(!map)return;if(layer)layer.remove();layer=L.layerGroup().addTo(map);
-  const all=(home?[{...home,kind:'home'}]:[]).concat(places);
-  for(const p of all){const cls=p.kind==='home'?'pin home':p.kind==='car'?'pin car':'pin';
-    L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="'+cls+'"></div>',iconSize:[18,18],iconAnchor:[9,9]})})
-     .bindPopup(esc(p.name||KINDS[p.kind])).addTo(layer)}
-}
-
-function renderHome(){
-  const el=$('home');
-  if(!home){el.innerHTML='<p class="empty">Aucun domicile enregistré. Tapez son adresse ou touchez « Je suis chez moi » quand vous y êtes.</p>';return}
-  const d=pos?dist(pos,home):null;
-  let route='<div class="sub">Calcul du trajet en voiture…</div>';
-  if(!pos)route='<div class="sub">En attente de votre position.</div>';
-  else if(d<100)route='<div class="big">Vous êtes chez vous</div>';
-  else if(lastRoute&&lastRoute.ok)route='<div class="big">'+fmtT(lastRoute.dur)+' en voiture</div><div class="sub">'+fmtD(lastRoute.dist)+' par la route · '+fmtD(d)+' à vol d\'oiseau</div>';
-  else if(lastRoute)route='<div class="big">'+fmtD(d)+'</div><div class="sub">à vol d\'oiseau · temps en voiture indisponible pour le moment</div>';
-  el.innerHTML=route+'<div class="sub" style="margin-top:6px">'+esc(home.name)+'</div>'+
-   '<div class="row" style="margin-top:10px"><a class="btn sm primary" target="_blank" rel="noopener" href="'+gdir(home,'driving')+'">Itinéraire</a><button class="sm" type="button" id="homeDel">Supprimer</button></div>';
-  $('homeDel').onclick=()=>{home=null;save('osj_home',null);lastRoute=null;renderHome();drawPins()};
-}
-
-async function routeHome(){
-  if(!home||!pos)return;
-  const from=pos;
-  try{
-    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+from.lon+','+from.lat+';'+home.lon+','+home.lat+'?overview=false');
-    const d=await r.json();if(!r.ok||d.code!=='Ok')throw 0;
-    lastRoute={ok:true,dur:d.routes[0].duration,dist:d.routes[0].distance,at:from};
-  }catch(e){lastRoute={ok:false,at:from}}
-  renderHome();
-}
-function maybeRoute(){
-  renderHome();renderPlaces();
-  if(!home||!pos)return;
-  if(lastRoute&&lastRoute.at&&dist(lastRoute.at,pos)<150)return; // pas de nouveau calcul tant qu'on a peu bougé
-  clearTimeout(routeT);routeT=setTimeout(routeHome,lastRoute?3000:0);
-}
-
-function renderPlaces(){
-  const ul=$('places');
-  if(!places.length){ul.innerHTML='<li class="empty">Aucun lieu. Choisissez un type et touchez « Enregistrer ma position ».</li>';return}
-  ul.innerHTML=places.map((p,i)=>{
-    const d=pos?fmtD(dist(pos,p))+' · ':'';
-    const when=new Date(p.at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    const mode=p.kind==='car'||(pos&&dist(pos,p)<1500)?'walking':'driving';
-    return '<li class="pl"><span class="tag">'+KINDS[p.kind]+'</span><div class="t"><b>'+esc(p.name||p.addr||KINDS[p.kind])+'</b><span>'+d+when+'</span></div>'+
-      '<a class="btn sm" target="_blank" rel="noopener" href="'+gdir(p,mode)+'">'+(p.kind==='car'?'Retrouver':'Y aller')+'</a>'+
-      '<button class="sm" type="button" data-show="'+i+'">Voir</button><button class="sm" type="button" data-del="'+i+'" aria-label="Supprimer">✕</button></li>'}).join('');
-}
-$('places').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.del!==undefined){places.splice(+b.dataset.del,1);save('osj_places',places);renderPlaces();drawPins()}
-  if(b.dataset.show!==undefined&&map){const p=places[+b.dataset.show];map.setView([p.lat,p.lon],17);$('map').scrollIntoView({behavior:'smooth'})}
-});
-
-$('saveForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  if(!pos){$('status').textContent='Attendez que la position soit trouvée.';return}
-  const kind=$('kind').value;
-  if(kind==='car')places=places.filter(p=>p.kind!=='car'); // une seule place de parking à la fois
-  places.unshift({kind,name:$('pname').value.trim(),lat:pos.lat,lon:pos.lon,addr:$('addr').textContent,at:Date.now()});
-  save('osj_places',places);$('pname').value='';renderPlaces();drawPins();
-});
-
-function setHome(h){home=h;save('osj_home',home);lastRoute=null;$('homeMsg').textContent='';drawPins();maybeRoute()}
-$('homeHere').addEventListener('click',()=>{
-  if(!pos){$('homeMsg').textContent='Attendez que la position soit trouvée.';return}
-  setHome({lat:pos.lat,lon:pos.lon,name:addrText||'Position enregistrée'});
-});
-$('homeForm').addEventListener('submit',async e=>{
-  e.preventDefault();const q=$('homeQ').value.trim();if(!q)return;
-  $('homeMsg').textContent='Recherche de l\'adresse…';
+function setHome(h){home=h;save('osj_home',h);route=null;drawHome();showHome(false);getRoute()}
+$('hf').addEventListener('submit',async e=>{
+  e.preventDefault();const q=$('hq').value.trim();if(!q)return;msg('Recherche…');
   try{
     const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q));
-    const d=await r.json();
-    if(!d.length){$('homeMsg').textContent='Adresse introuvable. Essayez avec la ville et le code postal.';return}
-    setHome({lat:+d[0].lat,lon:+d[0].lon,name:d[0].display_name});$('homeQ').value='';
-  }catch(err){$('homeMsg').textContent='Recherche impossible. Vérifiez la connexion.'}
+    const d=await r.json();if(!d.length){msg('Adresse introuvable. Ajoutez la ville.');return}
+    $('hq').value='';setHome({lat:+d[0].lat,lon:+d[0].lon,name:d[0].display_name});
+  }catch(err){msg('Recherche impossible, vérifiez la connexion.')}
 });
+$('here').addEventListener('click',()=>{if(!pos){msg('Attendez que la position soit trouvée.');return}setHome({lat:pos.lat,lon:pos.lon,name:$('a1').textContent})});
+$('edit').addEventListener('click',()=>showHome(true));
+$('cancel').addEventListener('click',()=>showHome(false));
+$('recenter').addEventListener('click',()=>{follow=true;if(map&&pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16))});
 
-initMap();drawPins();renderHome();renderPlaces();start();
+drawHome();showHome(false);start();
 }
 </script>
 </body>
