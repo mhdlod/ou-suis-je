@@ -46,6 +46,21 @@ input::placeholder{color:var(--mute)}
 .hm{width:16px;height:16px;border-radius:5px;background:#2a7de1;border:3px solid #fff}
 .leaflet-control-attribution{font-size:10px;opacity:.7}
 .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 0px)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ico{min-height:36px;width:36px;padding:0;justify-content:center;border-radius:50%;font-size:16px}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts>*{flex:1 1 0;justify-content:center;gap:6px;padding:0 10px;min-height:44px}
+#carl{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:#fff;background:rgba(124,77,255,.28);border-radius:14px;padding:8px 12px;width:100%;min-height:40px;justify-content:flex-start;white-space:normal;text-align:left}
+#sheet{bottom:calc(env(safe-area-inset-bottom) + 12px);max-height:72vh;display:flex;flex-direction:column}
+#sheet h2{font-size:20px;margin:0}
+#sl{list-style:none;padding:0;margin:10px 0 0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#sl li{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}
+#sl .t{flex:1}#sl .t b{display:block;font-weight:600;line-height:1.25}#sl .t span{font-size:13px;color:var(--mute)}
+.big{min-height:48px;width:100%;justify-content:center;margin-top:8px;font-size:16px}
+.carpin{width:30px;height:30px;border-radius:50%;background:#7c4dff;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.vpin{width:26px;height:26px;border-radius:50%;background:#ffb020;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#1a1a1a}
+.carpin svg,.vpin svg{width:16px;height:16px}
+#bot.off{display:none}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
 </style>
@@ -63,12 +78,9 @@ input::placeholder{color:var(--mute)}
 
 <section class="card" id="bot">
   <div id="hv" hidden>
-    <div class="lbl" id="dl">Distance jusqu'à chez vous</div>
+    <div class="lrow"><div class="lbl" id="dl">Distance jusqu'à chez vous</div><button id="edit" class="ico" type="button" aria-label="Modifier le domicile">✎</button></div>
     <div class="dist"><span id="d1">—</span><span id="d2"></span></div>
-    <div class="foot">
-      <button id="edit" type="button">Modifier le domicile</button>
-      <a id="nav" class="btn go" target="_blank" rel="noopener" href="#">Rentrer</a>
-    </div>
+    <button id="carl" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.3a.5.5 0 0 0-.5-.2h-6.2a.5.5 0 0 0-.5.2zM7 15.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg><span id="cart"></span></button>
   </div>
   <div id="hs">
     <div class="lbl">Où est votre domicile ?</div>
@@ -79,6 +91,17 @@ input::placeholder{color:var(--mute)}
     <div class="foot"><button id="here" type="button">Je suis chez moi</button><button id="cancel" type="button" hidden>Annuler</button></div>
   </div>
   <p id="msg"></p>
+  <div class="acts">
+    <button id="bcar" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.3a.5.5 0 0 0-.5-.2h-6.2a.5.5 0 0 0-.5.2zM7 15.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg><span id="bcart">Garé ici</span></button>
+    <button id="bvis" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 21V4h1.5v1H18l-2 4 2 4H6.5v8z"/></svg><span>À visiter</span></button>
+    <a id="nav" class="btn go" target="_blank" rel="noopener" href="#" hidden>Rentrer</a>
+  </div>
+</section>
+
+<section class="card" id="sheet" hidden aria-live="polite">
+  <div class="lrow"><h2 id="sh">À visiter</h2><button id="sx" class="ico" type="button" aria-label="Fermer">✕</button></div>
+  <div id="sb"></div>
+  <ul id="sl"></ul>
 </section>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -88,7 +111,9 @@ const $=id=>document.getElementById(id);
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let home=load('osj_home'),pos=null,geoAt=null,geoBusy=false,route=null,routeBusy=false,watchId=null,lastFix=0,follow=true;
-let map=null,me=null,ring=null,hm=null;
+let map=null,me=null,ring=null,hm=null,carM=null,visL=null,sheet=null;
+let car=load('osj_car'),visits=load('osj_visits')||[];
+const CAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.3a.5.5 0 0 0-.5-.2h-6.2a.5.5 0 0 0-.5.2zM7 15.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>',FLAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 21V4h1.5v1H18l-2 4 2 4H6.5v8z"/></svg>';
 
 const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lon-a.lon)*r;
   const h=Math.sin(x/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
@@ -108,13 +133,14 @@ function drawHome(){
 }
 function showHome(edit){
   $('hv').hidden=!home||edit;$('hs').hidden=!!home&&!edit;$('cancel').hidden=!home;msg('');
+  $('nav').hidden=!home;
   if(home)$('nav').href='https://www.google.com/maps/dir/?api=1&destination='+home.lat+','+home.lon+'&travelmode=driving';
   renderDist();
 }
 function renderDist(){
   if(!home||!pos){$('d1').textContent='—';$('d2').textContent=pos?'':'en attente de la position';return}
   const d=dist(pos,home);
-  const atHome=d<80;$('nav').hidden=atHome;$('dl').hidden=atHome;$('d1').classList.toggle('home',atHome);
+  const atHome=d<80;$('nav').hidden=atHome||!!home===false;$('dl').hidden=atHome;$('d1').classList.toggle('home',atHome);
   if(atHome){$('d1').textContent='Vous êtes chez vous';$('d2').textContent='';return}
   const fresh=route&&dist(route.at,pos)<300;
   $('d1').textContent=fresh?km(route.dist):km(d);
@@ -134,7 +160,7 @@ function onPos(p){
   }
   if(!geoAt||dist(geoAt,pos)>15)reverse();
   if(home&&(!route||dist(route.at,pos)>300))getRoute();
-  renderDist();
+  renderDist();renderCar();renderVis();
 }
 function stamp(){
   if(!lastFix)return;
@@ -196,7 +222,77 @@ $('edit').addEventListener('click',()=>showHome(true));
 $('cancel').addEventListener('click',()=>showHome(false));
 $('recenter').addEventListener('click',()=>{follow=true;if(map&&pos)map.setView([pos.lat,pos.lon],Math.max(map.getZoom(),16))});
 
-drawHome();showHome(false);start();
+// ---- Voiture et lieux à visiter ----
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dir=(p,m)=>'https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'&travelmode='+m;
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):new Date(t).toLocaleDateString('fr-CA',{day:'numeric',month:'short'})};
+function pins(){
+  if(!map)return;
+  if(carM){carM.remove();carM=null}
+  if(car)carM=L.marker([car.lat,car.lon],{icon:L.divIcon({className:'',html:'<div class="carpin">'+CAR+'</div>',iconSize:[36,36],iconAnchor:[18,18]})}).addTo(map);
+  if(visL)visL.remove();visL=L.layerGroup().addTo(map);
+  for(const v of visits)L.marker([v.lat,v.lon],{icon:L.divIcon({className:'',html:'<div class="vpin">'+FLAG+'</div>',iconSize:[32,32],iconAnchor:[16,16]})}).bindPopup(esc(v.name)).addTo(visL);
+}
+function renderCar(){
+  $('bcart').textContent=car?'Ma voiture':'Garé ici';
+  const show=car&&pos&&dist(pos,car)>25;
+  $('carl').hidden=!show;
+  if(show)$('cart').textContent='Voiture à '+km(dist(pos,car))+' · garée '+ago(car.at);
+  if(sheet==='car')openCar();
+}
+function closeSheet(){sheet=null;$('sheet').hidden=true;$('bot').classList.remove('off')}
+function openSheet(title,body){$('sh').textContent=title;$('sb').innerHTML=body;$('sl').innerHTML='';$('sheet').hidden=false;$('bot').classList.add('off')}
+function parkHere(){
+  if(!pos){msg('Attendez que la position soit trouvée.');return}
+  car={lat:pos.lat,lon:pos.lon,at:Date.now(),addr:$('a1').textContent};save('osj_car',car);pins();renderCar();
+  if(navigator.vibrate)navigator.vibrate(40);
+}
+function openCar(){
+  sheet='car';
+  const d=pos?km(dist(pos,car))+' · ':'';
+  openSheet('Ma voiture','<p class="lbl" style="margin-top:6px">'+d+'garée '+ago(car.at)+'</p><p style="font-weight:600">'+esc(car.addr||'')+'</p>'+
+   '<a class="btn go big" target="_blank" rel="noopener" href="'+dir(car,'walking')+'">Retrouver ma voiture à pied</a>'+
+   '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button><button class="big" type="button" id="cdel">J\'ai repris ma voiture</button>');
+  $('crep').onclick=()=>{parkHere();openCar()};
+  $('cdel').onclick=()=>{car=null;save('osj_car',null);pins();renderCar();closeSheet()};
+}
+$('bcar').addEventListener('click',()=>{if(car)openCar();else parkHere()});
+$('carl').addEventListener('click',openCar);
+
+function openVis(){
+  sheet='vis';
+  openSheet('À visiter','<form id="vf"><input id="vq" placeholder="Lieu ou adresse" aria-label="Lieu ou adresse"><button class="go" type="submit">Ajouter</button></form>'+
+   '<button class="big" type="button" id="vhere">'+FLAG+'&nbsp;Ajouter l\'endroit où je suis</button><p id="vm" class="lbl" style="margin-top:6px"></p>');
+  renderVis();
+  $('vf').onsubmit=async e=>{
+    e.preventDefault();const q=$('vq').value.trim();if(!q)return;$('vm').textContent='Recherche…';
+    try{
+      let u='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q='+encodeURIComponent(q);
+      if(pos)u+='&viewbox='+(pos.lon-1)+','+(pos.lat+1)+','+(pos.lon+1)+','+(pos.lat-1); // préfère les résultats proches
+      const d=await (await fetch(u)).json();
+      if(!d.length){$('vm').textContent='Introuvable. Ajoutez la ville.';return}
+      addVisit({lat:+d[0].lat,lon:+d[0].lon,name:d[0].name||d[0].display_name.split(',')[0],sub:d[0].display_name.split(',').slice(1,3).join(',').trim()});
+      $('vq').value='';$('vm').textContent='';
+    }catch(err){$('vm').textContent='Recherche impossible, vérifiez la connexion.'}
+  };
+  $('vhere').onclick=()=>{if(!pos){$('vm').textContent='Attendez la position.';return}addVisit({lat:pos.lat,lon:pos.lon,name:$('a1').textContent,sub:$('a2').textContent.split(',').slice(0,2).join(',')})};
+}
+function addVisit(v){v.at=Date.now();visits.unshift(v);save('osj_visits',visits);pins();renderVis()}
+function renderVis(){
+  if(sheet!=='vis')return;
+  const list=visits.map((v,i)=>({v,i,d:pos?dist(pos,v):0})).sort((a,b)=>a.d-b.d);
+  $('sl').innerHTML=list.length?list.map(({v,i,d})=>'<li><div class="t"><b>'+esc(v.name)+'</b><span>'+(pos?km(d)+' · ':'')+esc(v.sub||'')+'</span></div>'+
+    '<a class="btn" target="_blank" rel="noopener" href="'+dir(v,d<1500?'walking':'driving')+'">Y aller</a><button class="ico" type="button" data-del="'+i+'" aria-label="Retirer">✕</button></li>').join('')
+   :'<li><span class="lbl">Aucun lieu pour l\'instant.</span></li>';
+}
+$('sl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;visits.splice(+b.dataset.del,1);save('osj_visits',visits);pins();renderVis()});
+$('bvis').addEventListener('click',openVis);
+$('sx').addEventListener('click',closeSheet);
+setInterval(()=>{renderCar();renderVis()},30000);
+
+const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
+const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
+drawHome();pins();showHome(false);renderCar();start();
 }
 </script>
 </body>
