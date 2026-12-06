@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no, address=no, date=no">
 <meta name="theme-color" content="#0f1a1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -112,6 +113,7 @@ function showHome(edit){
 function renderDist(){
   if(!home||!pos){$('d1').textContent='—';$('d2').textContent=pos?'':'en attente de la position';return}
   const d=dist(pos,home);
+  $('nav').hidden=d<80;
   if(d<80){$('d1').textContent='Chez vous';$('d2').textContent='';return}
   const fresh=route&&dist(route.at,pos)<300;
   $('d1').textContent=fresh?km(route.dist):km(d);
