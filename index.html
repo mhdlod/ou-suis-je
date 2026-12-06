@@ -512,9 +512,9 @@ function renderDrive(){
   $('dlimt').textContent=limNote;
   $('dlim').textContent=lim||'?';$('dlim').classList.toggle('none',!lim);
   $('dlim').setAttribute('aria-label',lim?'Limite '+lim+' km/h':'Limite inconnue');
-  const over=lim&&spd>lim;$('dspd').classList.toggle('over',!!over);
-  const zone=!lim?'':over?'r':spd>=lim-5?'y':'g';$('dlim').dataset.z=zone;
-  if(over&&!overBeeped){overBeeped=true;beep()}if(!over&&lim&&spd<lim)overBeeped=false;
+  const over=lim&&spd>=lim+15;$('dspd').classList.toggle('over',!!over);
+  const zone=!lim?'':over?'r':spd>lim?'y':'g';$('dlim').dataset.z=zone;
+  if(over&&!overBeeped){overBeeped=true;beep()}if(!over&&lim&&spd<lim+10)overBeeped=false;
   if(dest){$('dd').style.display='block';
     const d=dRoute&&dRoute.ok?dRoute:null;
     $('ddd').textContent=d?km(d.dist):km(dist(pos,dest));
