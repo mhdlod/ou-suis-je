@@ -93,7 +93,8 @@ html[data-theme=dark] .leaflet-control-attribution a{color:#6ea8ff}
 #dbtn{min-height:36px;padding:0 12px;gap:6px;background:var(--main);color:#fff;flex:none}
 .tbtns{display:flex;gap:6px;flex:none}
 #drive{position:fixed;inset:0;z-index:1000;background:#0e131b;color:#fff}
-#dmap{position:absolute;inset:0}
+#dmap{position:absolute;inset:0;z-index:0}
+html[data-theme=dark] .leaflet-tile-pane,html[data-theme=dark] .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
 .dpanel{position:absolute;z-index:2;background:rgba(14,19,27,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html[data-theme=light] .dpanel{background:rgba(255,255,255,.94);color:#14213d}
 #dtop{top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 74px);padding:12px 16px}
@@ -216,7 +217,7 @@ let tiles=null;
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>';
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
 const isDark=()=>document.documentElement.dataset.theme==='dark';
-const tileUrl=()=>'https://{s}.basemaps.cartocdn.com/'+(isDark()?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png';
+const tileUrl=()=>'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 function applyTheme(t,user){
   document.documentElement.dataset.theme=t;if(user)try{localStorage.setItem('osj_theme',t)}catch(e){}
   $('theme').innerHTML=t==='dark'?SUN:MOON;$('theme').setAttribute('aria-label',t==='dark'?'Passer en mode jour':'Passer en mode nuit');
@@ -229,7 +230,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{let u=n
 
 if(window.L){
   map=L.map('map',{zoomControl:false,attributionControl:true}).setView([45.5,-73.6],4);
-  tiles=L.tileLayer(tileUrl(),{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+  tiles=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   map.on('dragstart',()=>follow=false);
 }
 
@@ -409,15 +410,15 @@ try{sndOn=localStorage.getItem('osj_snd')==='1'}catch(e){}
 const DIRS=['N','NE','E','SE','S','SO','O','NO'];
 const brg=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return (Math.atan2(y,x)/r+360)%360};
 const angDiff=(a,b)=>Math.abs(((a-b+540)%360)-180);
-const styleUrl=()=>'https://basemaps.cartocdn.com/gl/'+(isDark()?'dark-matter':'voyager')+'-gl-style/style.json';
+const styleUrl=()=>'https://tiles.openfreemap.org/styles/liberty';
 function loadLib(){return new Promise((ok,ko)=>{if(window.maplibregl)return ok();
   const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';document.head.append(l);
   const sc=document.createElement('script');sc.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';sc.onload=ok;sc.onerror=ko;document.head.append(sc)})}
 function add3d(){
   try{
-    const st=dmap.getStyle(),src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src||dmap.getLayer('b3d'))return;
+    const st=dmap.getStyle(),src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src||dmap.getLayer('b3d')||st.layers.some(l=>l.type==='fill-extrusion'))return drawRoute();
     dmap.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,
-      paint:{'fill-extrusion-color':isDark()?'#2a3448':'#d9d3c7','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],
+      paint:{'fill-extrusion-color':'#d9d3c7','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],
              'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.85}});
   }catch(e){}
   drawRoute();
@@ -430,7 +431,7 @@ async function openDrive(){
   else if(!dmap){
     const c=pos?[pos.lon,pos.lat]:[-73.6,45.5];
     try{
-      dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:62,bearing:heading,attributionControl:false,dragRotate:false});
+      dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:62,bearing:heading,attributionControl:{compact:true},dragRotate:false});
     }catch(e){dmap=null;fallback2d();return}
     let loaded=false;
     dmap.on('style.load',add3d);
@@ -534,8 +535,8 @@ function fallback2d(){
   if(!window.L){$('dload').textContent='Carte indisponible (connexion ?)';return}
   try{if(dmap)dmap.remove()}catch(e){}dmap=null;dmk=null;
   const box=$('dmap');box.innerHTML='';box.className='';
-  d2=L.map(box,{zoomControl:false,attributionControl:false,dragging:true});
-  d2t=L.tileLayer(tileUrl(),{maxZoom:20,subdomains:'abcd'}).addTo(d2);
+  d2=L.map(box,{zoomControl:false,attributionControl:true,dragging:true});
+  d2t=L.tileLayer(tileUrl(),{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(d2);
   const c=pos?[pos.lat,pos.lon]:[45.5,-73.6];d2.setView(c,17);
   d2mk=L.marker(c,{icon:L.divIcon({className:'',html:'<div style="width:46px;height:46px;transition:transform .5s">'+ARROW+'</div>',iconSize:[46,46],iconAnchor:[23,23]})}).addTo(d2);
   $('dload').hidden=true;toast('Carte 2D : la 3D n\'est pas disponible sur ce téléphone');
@@ -605,7 +606,7 @@ function beep(force){
       o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}
 }
 // le mode nuit change aussi le style de la carte 3D
-const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u);if(dmap)dmap.setStyle(styleUrl());if(d2t)d2t.setUrl(tileUrl())};
+const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u)};
 
 const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
 const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
