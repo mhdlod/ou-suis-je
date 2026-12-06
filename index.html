@@ -111,6 +111,8 @@ html[data-theme=light] #dx{background:#fff;color:#14213d}
 #dvu{font-size:13px;font-weight:800;opacity:.7;text-align:center}
 #dspd.over{background:#e5372b;color:#fff}
 #dlim{width:78px;height:78px;border-radius:50%;background:#fff;border:8px solid #e5372b;color:#111;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900}
+#dlim[data-z=g]{border-color:#16a34a!important}#dlim[data-z=y]{border-color:#f5b301!important;box-shadow:0 0 0 3px rgba(245,179,1,.35)}#dlim[data-z=r]{border-color:#d92d20!important}
+#dlim{transition:border-color .3s,box-shadow .3s}
 #dlim.none{border-color:#9aa6ba;color:#9aa6ba;font-size:14px}
 #dinfo{right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);padding:10px 14px;text-align:right;min-width:120px}
 #dclock{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
@@ -510,7 +512,8 @@ function renderDrive(){
   $('dlimt').textContent=limNote;
   $('dlim').textContent=lim||'?';$('dlim').classList.toggle('none',!lim);
   $('dlim').setAttribute('aria-label',lim?'Limite '+lim+' km/h':'Limite inconnue');
-  const over=lim&&spd>lim+3;$('dspd').classList.toggle('over',!!over);
+  const over=lim&&spd>lim;$('dspd').classList.toggle('over',!!over);
+  const zone=!lim?'':over?'r':spd>=lim-5?'y':'g';$('dlim').dataset.z=zone;
   if(over&&!overBeeped){overBeeped=true;beep()}if(!over&&lim&&spd<lim)overBeeped=false;
   if(dest){$('dd').style.display='block';
     const d=dRoute&&dRoute.ok?dRoute:null;
