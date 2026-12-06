@@ -253,7 +253,7 @@ function renderCar(){
   const show=car&&pos&&dist(pos,car)>25;
   $('carl').hidden=!show;
   if(show)$('cart').textContent='Voiture à '+km(dist(pos,car))+' · garée '+ago(car.at);
-  if(sheet==='car')openCar();
+  if(sheet==='car'){if(car)openCar();else closeSheet()}
 }
 function closeSheet(){sheet=null;$('sheet').hidden=true;$('bot').classList.remove('off')}
 function openSheet(title,body){$('sh').textContent=title;$('sb').innerHTML=body;$('sl').innerHTML='';$('sheet').hidden=false;$('bot').classList.add('off')}
@@ -263,13 +263,13 @@ function parkHere(){
   toast('Voiture enregistrée ici',$('bcar'));
 }
 function openCar(){
-  sheet='car';
+  if(!car)return;sheet='car';
   const d=pos?km(dist(pos,car))+' · ':'';
   openSheet('Ma voiture','<p class="lbl" style="margin-top:6px">'+d+'garée '+ago(car.at)+'</p><p style="font-weight:600">'+esc(car.addr||'')+'</p>'+
    '<a class="btn go big" target="_blank" rel="noopener" href="'+dir(car,'walking')+'">Retrouver ma voiture à pied</a>'+
    '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button><button class="big" type="button" id="cdel">J\'ai repris ma voiture</button>');
   $('crep').onclick=()=>{parkHere();openCar()};
-  $('cdel').onclick=()=>{car=null;save('osj_car',null);pins();renderCar();closeSheet();toast('Place de parking effacée')};
+  $('cdel').onclick=()=>{closeSheet();car=null;save('osj_car',null);pins();renderCar();toast('Place de parking effacée',$('bcar'))};
 }
 $('bcar').addEventListener('click',()=>{if(car)openCar();else parkHere()});
 $('carl').addEventListener('click',openCar);
