@@ -128,6 +128,31 @@ html[data-theme=light] #ddest{background:#eaf2ff;color:#1f6feb}
 .darrow{width:46px;height:46px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 #dload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;z-index:1}
 @media (orientation:landscape){#dtop{right:auto;max-width:46vw}#dinfo{bottom:calc(env(safe-area-inset-bottom) + 12px)}}
+/* ---- mode conduite : style sobre en tons de bleu, cadres alignés ---- */
+#drive{--dt:#0b3a82;--ds:#4a6fa8;--dbg:#ffffff;--dbd:#d6e3f7;font-feature-settings:"tnum"}
+html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);--dbd:#1d3561}
+#drive .dpanel{background:var(--dbg)!important;color:var(--dt)!important;border:1px solid var(--dbd);border-radius:20px;box-shadow:0 6px 18px rgba(16,42,90,.18);backdrop-filter:none;-webkit-backdrop-filter:none}
+#drive #dx{background:var(--dbg)!important;color:var(--dt)!important;border:1px solid var(--dbd);width:60px;height:60px;box-shadow:0 6px 18px rgba(16,42,90,.18)}
+#dtop{min-height:60px;padding:12px 18px!important}
+#dstreet{font-weight:700!important;letter-spacing:-.01em;color:var(--dt)}
+#dnext,#ddir,#dvu,#dlimt{color:var(--ds)!important;opacity:1!important;font-weight:600!important}
+#dsig{font-weight:700!important;color:var(--dt)}
+#dbot{position:absolute;z-index:2;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#dbot>.dpanel{position:static!important;margin:0;min-height:150px}
+#dspd{display:flex!important;align-items:center;justify-content:center;gap:10px;padding:14px!important}
+#dv{font-weight:700!important;color:var(--dt);font-size:clamp(58px,17vw,80px)!important;letter-spacing:-.03em}
+#dspd.over{background:#d92d20!important;border-color:#d92d20}#dspd.over #dv,#dspd.over #dvu,#dspd.over #dlimt{color:#fff!important}
+.limw{display:flex;flex-direction:column;align-items:center;gap:4px}
+#dlim{width:46px!important;height:46px!important;border-width:4px!important;font-weight:700!important;font-size:18px!important;opacity:.9}
+#dlim.none{font-size:15px!important;opacity:.6}
+#dlimt{font-size:10px;text-align:center;max-width:90px;line-height:1.15}
+#dlimt:empty{display:none}
+#dinfo{display:flex!important;flex-direction:column;justify-content:center;align-items:stretch;text-align:center!important;padding:14px!important;min-width:0!important}
+#dclock{font-weight:700!important;font-size:clamp(30px,9vw,38px)!important;color:var(--dt);line-height:1}
+#ddir{font-size:16px!important;margin-top:4px}
+#dd{text-align:center!important}
+#ddest{margin-top:10px!important;background:#1f6feb!important;color:#fff!important;font-weight:700;min-height:44px!important;font-size:15px!important}
+@media (orientation:landscape){#dbot{left:auto;width:min(560px,60vw)}}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -140,10 +165,12 @@ html[data-theme=light] #ddest{background:#eaf2ff;color:#1f6feb}
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
   <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
   <button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button>
-  <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div id="dlim" class="none" aria-label="Limite de vitesse">—</div></div>
+  <div id="dbot">
+  <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
     <div id="dd"><b id="ddd">—</b><span id="dde"></span></div>
     <button id="ddest" type="button">Destination</button></div>
+  </div>
   <div class="dpanel" id="dsheet" hidden>
     <div class="lrow"><h2 style="font-size:22px;font-weight:900">Destination</h2><button id="dsx" class="ico" type="button" aria-label="Fermer">✕</button></div>
     <form id="dsf"><input id="dsq" placeholder="Lieu, adresse ou lien Google Maps" aria-label="Lieu ou adresse"><button class="go" type="submit">Go</button></form>
@@ -403,7 +430,7 @@ setInterval(()=>{renderCar();renderVis()},30000);
 // ================= MODE CONDUITE =================
 let dmap=null,dmk=null,dOn=false,wake=null,prev=null,heading=0,ospQ=null,ospBusy=false,osm=null,dest=null,dRoute=null,dRouteBusy=false,sndOn=false,overBeeped=false,actx=null;
 try{sndOn=localStorage.getItem('osj_snd')==='1'}catch(e){}
-const DIRS=['N','NE','E','SE','S','SO','O','NO'];
+const DIRS=['N','NE','E','SE','S','SO','O','NO'];let limMem={};try{limMem=JSON.parse(localStorage.getItem('osj_lims'))||{}}catch(e){}
 const brg=(a,b)=>{const r=Math.PI/180,y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);return (Math.atan2(y,x)/r+360)%360};
 const angDiff=(a,b)=>Math.abs(((a-b+540)%360)-180);
 const styleUrl=()=>'https://tiles.openfreemap.org/styles/liberty';
@@ -475,7 +502,12 @@ function renderDrive(){
   $('dstreet').textContent=name;
   $('dnext').textContent=osm&&osm.next?'Prochaine : '+osm.next.name+' · '+km(osm.next.d):'';
   const sg=sigAhead();$('dsig').innerHTML=sg?(sg.kind==='stop'?STOP:LIGHT)+'<span>'+(sg.kind==='stop'?'Arrêt':'Feu')+' dans '+km(Math.round(sg.d/10)*10)+'</span>':'';
-  const lim=way?parseLim(way.tags):null;
+  let lim=way?parseLim(way.tags):null,limNote='';
+  const nm=(way&&way.tags.name)||curRoad;
+  if(lim&&nm){if(limMem[nm]!==lim){limMem[nm]=lim;try{localStorage.setItem('osj_lims',JSON.stringify(limMem))}catch(e){}}}
+  else if(!lim&&nm&&limMem[nm]){lim=limMem[nm];limNote='mémorisée'}
+  if(!lim)limNote=osmFail?'serveur indisponible':(way?'non indiquée':'recherche…');
+  $('dlimt').textContent=limNote;
   $('dlim').textContent=lim||'?';$('dlim').classList.toggle('none',!lim);
   $('dlim').setAttribute('aria-label',lim?'Limite '+lim+' km/h':'Limite inconnue');
   const over=lim&&spd>lim+3;$('dspd').classList.toggle('over',!!over);
