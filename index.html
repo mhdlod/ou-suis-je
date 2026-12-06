@@ -30,6 +30,7 @@ body{font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:va
 .lbl{font-size:13px;color:var(--mute)}
 .dist{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:2px}
 #d1{font-size:clamp(34px,11vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#d1.home{font-size:clamp(28px,8.5vw,38px);white-space:normal}
 #d2{font-size:17px;color:var(--mute);white-space:nowrap}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
 button,.btn{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
@@ -62,7 +63,7 @@ input::placeholder{color:var(--mute)}
 
 <section class="card" id="bot">
   <div id="hv" hidden>
-    <div class="lbl">Distance jusqu'à mon domicile</div>
+    <div class="lbl" id="dl">Distance jusqu'à chez vous</div>
     <div class="dist"><span id="d1">—</span><span id="d2"></span></div>
     <div class="foot">
       <button id="edit" type="button">Modifier le domicile</button>
@@ -113,8 +114,8 @@ function showHome(edit){
 function renderDist(){
   if(!home||!pos){$('d1').textContent='—';$('d2').textContent=pos?'':'en attente de la position';return}
   const d=dist(pos,home);
-  $('nav').hidden=d<80;
-  if(d<80){$('d1').textContent='Chez vous';$('d2').textContent='';return}
+  const atHome=d<80;$('nav').hidden=atHome;$('dl').hidden=atHome;$('d1').classList.toggle('home',atHome);
+  if(atHome){$('d1').textContent='Vous êtes chez vous';$('d2').textContent='';return}
   const fresh=route&&dist(route.at,pos)<300;
   $('d1').textContent=fresh?km(route.dist):km(d);
   $('d2').textContent=fresh?dur(route.dur)+' en voiture':(routeBusy?'calcul du trajet…':'à vol d\'oiseau');
