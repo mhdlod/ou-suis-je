@@ -122,7 +122,7 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let home=load('osj_home'),pos=null,geoAt=null,geoBusy=false,route=null,routeBusy=false,watchId=null,lastFix=0,follow=true;
 let map=null,me=null,ring=null,hm=null,carM=null,visL=null,sheet=null;
-let car=load('osj_car'),visits=load('osj_visits')||[];
+let parks=load('osj_parks')||(load('osj_car')?[load('osj_car')]:[]),car=parks[0]||null,visits=load('osj_visits')||[];
 const CAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.3a.5.5 0 0 0-.5-.2h-6.2a.5.5 0 0 0-.5.2zM7 15.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>',FLAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 21V4h1.5v1H18l-2 4 2 4H6.5v8z"/></svg>';
 
 const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lon-a.lon)*r;
@@ -259,16 +259,21 @@ function closeSheet(){sheet=null;$('sheet').hidden=true;$('bot').classList.remov
 function openSheet(title,body){$('sh').textContent=title;$('sb').innerHTML=body;$('sl').innerHTML='';$('sheet').hidden=false;$('bot').classList.add('off')}
 function parkHere(){
   if(!pos){msg('Attendez que la position soit trouvée.');return}
-  car={lat:pos.lat,lon:pos.lon,at:Date.now(),addr:$('a1').textContent};save('osj_car',car);pins();renderCar();
+  parks.unshift({lat:pos.lat,lon:pos.lon,at:Date.now(),addr:$('a1').textContent});savePark();
   toast('Voiture enregistrée ici',$('bcar'));
 }
+function savePark(){car=parks[0]||null;save('osj_parks',parks);pins();renderCar()}
+const when=t=>new Date(t).toLocaleString('fr-CA',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function openCar(){
   if(!car)return;sheet='car';
   const d=pos?km(dist(pos,car))+' · ':'';
   openSheet('Ma voiture','<p class="lbl" style="margin-top:6px">'+d+'garée '+ago(car.at)+'</p><p style="font-weight:600">'+esc(car.addr||'')+'</p>'+
    '<a class="btn go big" target="_blank" rel="noopener" href="'+dir(car,'walking')+'">Retrouver ma voiture à pied</a>'+
-   '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button>');
+   '<button class="big" type="button" id="crep">Je suis garé ici maintenant</button>'+
+   '<p class="lbl" style="margin-top:14px">Historique des places ('+parks.length+')</p>');
   $('crep').onclick=()=>{parkHere();openCar()};
+  $('sl').innerHTML=parks.map((p,i)=>'<li><div class="t"><b>'+(i===0?'Actuelle · ':'')+esc(p.addr||'Place sans adresse')+'</b><span>'+when(p.at)+(pos?' · '+km(dist(pos,p)):'')+'</span></div>'+
+    '<a class="btn" target="_blank" rel="noopener" href="'+dir(p,'walking')+'">Y aller</a><button class="ico" type="button" data-pdel="'+i+'" aria-label="Effacer cette place">✕</button></li>').join('');
 }
 $('bcar').addEventListener('click',()=>{if(car)openCar();else parkHere()});
 $('carl').addEventListener('click',openCar);
@@ -299,7 +304,8 @@ function renderVis(){
     '<a class="btn" target="_blank" rel="noopener" href="'+dir(v,d<1500?'walking':'driving')+'">Y aller</a><button class="ico" type="button" data-del="'+i+'" aria-label="Retirer">✕</button></li>').join('')
    :'<li><span class="lbl">Aucun lieu pour l\'instant.</span></li>';
 }
-$('sl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;visits.splice(+b.dataset.del,1);save('osj_visits',visits);pins();renderVis();toast('Lieu retiré')});
+$('sl').addEventListener('click',e=>{
+  const q=e.target.closest('[data-pdel]');if(q){parks.splice(+q.dataset.pdel,1);savePark();toast('Place effacée');if(!car)closeSheet();else openCar();return}const b=e.target.closest('[data-del]');if(!b)return;visits.splice(+b.dataset.del,1);save('osj_visits',visits);pins();renderVis();toast('Lieu retiré')});
 $('bvis').addEventListener('click',openVis);
 $('sx').addEventListener('click',closeSheet);
 setInterval(()=>{renderCar();renderVis()},30000);
