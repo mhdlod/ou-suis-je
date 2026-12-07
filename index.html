@@ -94,7 +94,7 @@ html[data-theme=dark] .leaflet-control-attribution a{color:#6ea8ff}
 .tbtns{display:flex;gap:6px;flex:none}
 #drive{position:fixed;inset:0;z-index:1000;background:#0e131b;color:#fff}
 #dmap{position:absolute;inset:0;z-index:0}
-html[data-theme=dark] .leaflet-tile-pane,html[data-theme=dark] .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+html[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
 .dpanel{position:absolute;z-index:2;background:rgba(14,19,27,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 html[data-theme=light] .dpanel{background:rgba(255,255,255,.94);color:#14213d}
 #dtop{top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 74px);padding:12px 16px}
@@ -450,7 +450,7 @@ function add3d(){
   try{
     const st=dmap.getStyle(),src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src||dmap.getLayer('b3d')||st.layers.some(l=>l.type==='fill-extrusion'))return drawRoute();
     dmap.addLayer({id:'b3d',type:'fill-extrusion',source:src,'source-layer':'building',minzoom:14,
-      paint:{'fill-extrusion-color':'#d9d3c7','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],
+      paint:{'fill-extrusion-color':isDark()?'#343a45':'#e9e5df','fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],
              'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.85}});
   }catch(e){}
   drawRoute();
@@ -467,7 +467,7 @@ async function openDrive(){
       dmap=new maplibregl.Map({container:'dmap',style:styleUrl(),center:c,zoom:17,pitch:view3d?62:0,bearing:heading,attributionControl:{compact:true},dragRotate:false});
     }catch(e){dmap=null;fallback2d('init');return}
     let loaded=false,styled=false;
-    dmap.on('style.load',()=>{styled=true;add3d();applyView(false)});
+    dmap.on('style.load',()=>{styled=true;add3d();paintApple();applyView(false)});
     dmap.on('load',()=>{loaded=true;$('dload').hidden=true});
     let lastErr='';dmap.on('error',e=>{lastErr=String(e&&e.error&&e.error.message||'');if(!loaded&&/webgl/i.test(lastErr))fallback2d('webgl')});
     setTimeout(()=>{if(!styled&&dmap)fallback2d(lastErr?'err':'slow')},15000); // si la 3D ne démarre pas, carte 2D de secours
@@ -609,6 +609,41 @@ async function fromUrl(){
   if(d){const r=await resolvePlace(d);if(r){await openDrive();setDest(r)}else toast(resolveErr)}
 }
 
+// ---- style de carte inspiré de Plans (iOS) : couleurs douces, rues lisibles, jour et nuit ----
+const PAL={light:{bg:'#f6f3ee',land:'#efebe4',water:'#a8d4f2',park:'#cfe8c4',wood:'#c3e1b6',bldg:'#e4dfd8',b3d:'#e9e5df',
+    hw:'#f8c94a',hwc:'#e0a92e',major:'#ffffff',majc:'#d3cbbf',minor:'#ffffff',minc:'#ddd6cb',rail:'#c9c3ba',txt:'#4b4f56',halo:'#ffffff',wtxt:'#4c7fae'},
+  dark:{bg:'#1c1f26',land:'#20242c',water:'#1d3550',park:'#1f3527',wood:'#1d3124',bldg:'#2b3039',b3d:'#343a45',
+    hw:'#b98f32',hwc:'#7d6122',major:'#4a5262',majc:'#2a2f38',minor:'#3c4350',minc:'#262a32',rail:'#3a3f49',txt:'#c9d2de',halo:'#1c1f26',wtxt:'#7fa6cf'}};
+function paintApple(){
+  if(!dmap||!dmap.getStyle())return;const P=PAL[isDark()?'dark':'light'];
+  const set=(id,k,v)=>{try{dmap.setPaintProperty(id,k,v)}catch(e){}};
+  for(const l of dmap.getStyle().layers){
+    const id=l.id.toLowerCase(),sl=String(l['source-layer']||'');
+    if(l.type==='background'){set(l.id,'background-color',P.bg);continue}
+    if(l.type==='fill-extrusion'){set(l.id,'fill-extrusion-color',P.b3d);set(l.id,'fill-extrusion-opacity',.9);continue}
+    if(l.type==='fill'){
+      if(sl==='water'||id.includes('water'))set(l.id,'fill-color',P.water);
+      else if(sl==='building'||id.includes('building'))set(l.id,'fill-color',P.bldg);
+      else if(/wood|forest/.test(id))set(l.id,'fill-color',P.wood);
+      else if(/park|grass|garden|meadow|pitch|cemetery|landcover/.test(id))set(l.id,'fill-color',P.park);
+      else if(/landuse|residential|aeroway|industrial|commercial|school|hospital/.test(id))set(l.id,'fill-color',P.land);
+      set(l.id,'fill-outline-color','rgba(0,0,0,0)');continue}
+    if(l.type==='line'){
+      if(sl==='water'||sl==='waterway'||id.includes('water')){set(l.id,'line-color',P.water);continue}
+      if(/rail|transit/.test(id)){set(l.id,'line-color',P.rail);continue}
+      if(/boundary|admin/.test(id))continue;
+      const cas=id.includes('casing');
+      if(/motorway|trunk/.test(id))set(l.id,'line-color',cas?P.hwc:P.hw);
+      else if(/primary|secondary|tertiary|major/.test(id))set(l.id,'line-color',cas?P.majc:P.major);
+      else if(/road|street|minor|service|track|link|highway|bridge|tunnel/.test(id))set(l.id,'line-color',cas?P.minc:P.minor);
+      continue}
+    if(l.type==='symbol'){
+      // carte épurée pour la conduite : on retire les points d'intérêt
+      if(/poi/.test(id)){try{dmap.setLayoutProperty(l.id,'visibility','none')}catch(e){}continue}
+      set(l.id,'text-color',/water/.test(id)?P.wtxt:P.txt);set(l.id,'text-halo-color',P.halo);set(l.id,'text-halo-width',1.4)}
+  }
+}
+
 // ---- bascule 2D / 3D (comme Plans) ----
 function applyView(anim){
   $('dview').textContent=view3d?'2D':'3D';$('dview').setAttribute('aria-label',view3d?'Passer en vue 2D':'Passer en vue 3D');
@@ -696,7 +731,7 @@ function beep(force){
       o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.2)})}catch(e){}
 }
 // le mode nuit change aussi le style de la carte 3D
-const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u)};
+const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u);paintApple()};
 
 const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
 const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
