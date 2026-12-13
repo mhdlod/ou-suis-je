@@ -165,6 +165,11 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
 @media (orientation:landscape){#drive #dtop{right:auto!important;max-width:55vw!important}}
 #dctl{position:absolute;z-index:2;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + var(--dbh,190px));display:flex;flex-direction:column;gap:10px}
 #drive #dctl>button{position:static!important;margin:0;width:54px!important;height:54px!important}
+/* prochaine intersection : bien lisible en conduisant */
+#drive #dnext{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(31,111,235,.10);border-left:5px solid #1f6feb}
+html[data-theme=dark] #drive #dnext{background:rgba(110,168,255,.14);border-left-color:#6ea8ff}
+#dnext .nl{display:block;font-size:14px;font-weight:700;color:var(--ds);text-transform:none}
+#dnext .nn{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.1;color:var(--dt);letter-spacing:-.01em}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -514,7 +519,7 @@ function renderDrive(){
   $('ddir').textContent=DIRS[Math.round(heading/45)%8]+' · '+Math.round(heading)+'°';
   const way=osm&&osm.way, name=(way&&way.tags.name)||curRoad||$('a1').textContent||'—';
   $('dstreet').textContent=name;
-  $('dnext').textContent=osm&&osm.next?'Prochaine : '+osm.next.name+' · '+km(osm.next.d):'';
+  $('dnext').innerHTML=osm&&osm.next?'<span class="nl">Prochaine intersection · '+km(Math.round(osm.next.d/10)*10)+'</span><b class="nn">'+esc(osm.next.name)+'</b>':'';
   const sg=sigAhead();$('dsig').innerHTML=sg?(sg.kind==='stop'?STOP:LIGHT)+'<span>'+(sg.kind==='stop'?'Arrêt':'Feu')+' dans '+km(Math.round(sg.d/10)*10)+'</span>':'';
   let lim=way?parseLim(way.tags):null,limNote='';
   const nm=(way&&way.tags.name)||curRoad;
@@ -615,9 +620,9 @@ async function fromUrl(){
 
 // ---- style de carte inspiré de Plans (iOS) : couleurs douces, rues lisibles, jour et nuit ----
 const PAL={light:{bg:'#f6f3ee',land:'#efebe4',water:'#a8d4f2',park:'#cfe8c4',wood:'#c3e1b6',bldg:'#e4dfd8',b3d:'#e9e5df',
-    hw:'#f8c94a',hwc:'#e0a92e',major:'#ffffff',majc:'#d3cbbf',minor:'#ffffff',minc:'#ddd6cb',rail:'#c9c3ba',txt:'#4b4f56',halo:'#ffffff',wtxt:'#4c7fae'},
+    hw:'#f8c94a',hwc:'#e0a92e',major:'#ffffff',majc:'#d3cbbf',minor:'#ffffff',minc:'#ddd6cb',rail:'#c9c3ba',txt:'#4b4f56',rtxt:'#1c2b45',halo:'#ffffff',wtxt:'#4c7fae'},
   dark:{bg:'#1c1f26',land:'#20242c',water:'#1d3550',park:'#1f3527',wood:'#1d3124',bldg:'#2b3039',b3d:'#343a45',
-    hw:'#b98f32',hwc:'#7d6122',major:'#4a5262',majc:'#2a2f38',minor:'#3c4350',minc:'#262a32',rail:'#3a3f49',txt:'#c9d2de',halo:'#1c1f26',wtxt:'#7fa6cf'}};
+    hw:'#b98f32',hwc:'#7d6122',major:'#4a5262',majc:'#2a2f38',minor:'#3c4350',minc:'#262a32',rail:'#3a3f49',txt:'#c9d2de',rtxt:'#eef3fb',halo:'#1c1f26',wtxt:'#7fa6cf'}};
 function paintApple(){
   if(!dmap||!dmap.getStyle())return;const P=PAL[isDark()?'dark':'light'];
   const set=(id,k,v)=>{try{dmap.setPaintProperty(id,k,v)}catch(e){}};
@@ -644,7 +649,10 @@ function paintApple(){
     if(l.type==='symbol'){
       // carte épurée pour la conduite : on retire les points d'intérêt
       if(/poi/.test(id)){try{dmap.setLayoutProperty(l.id,'visibility','none')}catch(e){}continue}
-      set(l.id,'text-color',/water/.test(id)?P.wtxt:P.txt);set(l.id,'text-halo-color',P.halo);set(l.id,'text-halo-width',1.4)}
+      const isRoad=/highway|road|street|transportation/.test(id)||l['source-layer']==='transportation_name';
+      set(l.id,'text-color',/water/.test(id)?P.wtxt:isRoad?P.rtxt:P.txt);set(l.id,'text-halo-color',P.halo);set(l.id,'text-halo-width',isRoad?2.4:1.4);
+      // noms de rues plus gros sur la carte pour les lire en roulant
+      if(isRoad)try{dmap.setLayoutProperty(l.id,'text-size',['interpolate',['linear'],['zoom'],13,13,16,18,18,24])}catch(e){}}
   }
 }
 
