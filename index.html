@@ -170,6 +170,8 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
 html[data-theme=dark] #drive #dnext{background:rgba(110,168,255,.14);border-left-color:#6ea8ff}
 #dnext .nl{display:block;font-size:14px;font-weight:700;color:var(--ds);text-transform:none}
 #dnext .nn{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.1;color:var(--dt);letter-spacing:-.01em}
+#drive #dctl>#dmusic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dbg);color:#1f6feb;border:1px solid var(--dbd);box-shadow:0 6px 18px rgba(16,42,90,.18);text-decoration:none}
+html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -181,7 +183,7 @@ html[data-theme=dark] #drive #dnext{background:rgba(110,168,255,.14);border-left
 <section id="drive" hidden aria-label="Mode conduite">
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
   <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
-  <div id="dctl"><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button></div>
+  <div id="dctl"><a id="dmusic" href="https://music.amazon.ca/" target="_blank" rel="noopener" aria-label="Ouvrir Amazon Music"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4L9 9.1z"/></svg></a><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button></div>
   <div id="dbot">
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
