@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Où suis-je">
-<meta name="build" content="20261213050308">
+<meta name="build" content="20261213051044">
 <title>Où suis-je ?</title>
 <script>try{var t=localStorage.getItem("osj_theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -172,6 +172,8 @@ html[data-theme=dark] #drive #dnext{background:rgba(110,168,255,.14);border-left
 #dnext .nl{display:block;font-size:14px;font-weight:700;color:var(--ds);text-transform:none}
 #dnext .nn{display:block;font-size:clamp(24px,7vw,32px);font-weight:800;line-height:1.1;color:var(--dt);letter-spacing:-.01em}
 #drive #dctl>#duber{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dbg);color:var(--dt);border:1px solid var(--dbd);box-shadow:0 6px 18px rgba(16,42,90,.18);text-decoration:none;font-size:14px;font-weight:800}
+#drive #dctl>#dyt{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dbg);color:#1f6feb;border:1px solid var(--dbd);box-shadow:0 6px 18px rgba(16,42,90,.18);text-decoration:none}
+html[data-theme=dark] #drive #dctl>#dyt{color:#6ea8ff}
 #drive #dctl>#dmusic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--dbg);color:#1f6feb;border:1px solid var(--dbd);box-shadow:0 6px 18px rgba(16,42,90,.18);text-decoration:none}
 html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 /* cadre de l'heure plus compact */
@@ -182,6 +184,8 @@ html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 #ddest{min-height:36px!important;font-size:13px!important;margin-top:8px!important;padding:0 10px!important}
 #dd b{font-size:18px!important}#dd span{font-size:12px!important}
 #ddir{display:none!important}
+#dctl{gap:8px!important}
+#drive #dctl>*{width:50px!important;height:50px!important}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -193,7 +197,7 @@ html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 <section id="drive" hidden aria-label="Mode conduite">
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
   <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
-  <div id="dctl"><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><a id="dmusic" href="https://music.amazon.ca/" target="_blank" rel="noopener" aria-label="Ouvrir Amazon Music"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4L9 9.1z"/></svg></a><a id="duber" href="uberdriver://" aria-label="Ouvrir Uber Driver">Uber</a></div>
+  <div id="dctl"><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><a id="dmusic" href="https://music.amazon.ca/" target="_blank" rel="noopener" aria-label="Ouvrir Amazon Music"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4L9 9.1z"/></svg></a><a id="duber" href="uberdriver://" aria-label="Ouvrir Uber Driver">Uber</a><a id="dyt" href="https://www.youtube.com/" target="_blank" rel="noopener" aria-label="Ouvrir YouTube"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#fff"/></svg></a></div>
   <div id="dbot">
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
