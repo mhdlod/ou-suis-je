@@ -160,6 +160,11 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
 .acts>*{flex-direction:column;gap:3px!important;min-height:58px!important;padding:6px 4px!important;font-size:13px!important;line-height:1.1;white-space:nowrap}
 .acts>* svg{width:22px;height:22px;flex:none}
 #bot #dbtn{background:rgba(255,255,255,.22);color:#fff}
+/* rue sur toute la largeur en haut ; boutons 2D/3D et ✕ regroupés à droite, juste au-dessus des cadres du bas */
+#drive #dtop{right:calc(env(safe-area-inset-right) + 10px)!important;max-width:none!important}
+@media (orientation:landscape){#drive #dtop{right:auto!important;max-width:55vw!important}}
+#dctl{position:absolute;z-index:2;right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + var(--dbh,190px));display:flex;flex-direction:column;gap:10px}
+#drive #dctl>button{position:static!important;margin:0;width:54px!important;height:54px!important}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 </style>
@@ -171,8 +176,7 @@ html[data-theme=dark] #drive{--dt:#dbe8ff;--ds:#8fb0e6;--dbg:rgba(10,22,44,.94);
 <section id="drive" hidden aria-label="Mode conduite">
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
   <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
-  <button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button>
-  <button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button>
+  <div id="dctl"><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button></div>
   <div id="dbot">
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
   <div class="dpanel" id="dinfo"><div id="dclock">--:--</div><div id="ddir">—</div>
@@ -733,6 +737,7 @@ function beep(force){
 // le mode nuit change aussi le style de la carte 3D
 const _apply=applyTheme;applyTheme=function(t,u){_apply(t,u);paintApple()};
 
+{const dro=new ResizeObserver(()=>{$('drive').style.setProperty('--dbh',($("dbot").offsetHeight+22)+'px')});dro.observe($('dbot'))}
 const place=()=>{const c=$('sheet').hidden?$('bot'):$('sheet');$('recenter').style.bottom=(innerHeight-c.getBoundingClientRect().top+12)+'px'};
 const ro=new ResizeObserver(place);ro.observe($('bot'));ro.observe($('sheet'));addEventListener('resize',place);
 applyTheme(document.documentElement.dataset.theme||'light');
