@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Où suis-je">
-<meta name="build" content="20261220024850">
+<meta name="build" content="20261220025246">
 <title>Où suis-je ?</title>
 <script>try{var t=localStorage.getItem("osj_theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -190,8 +190,11 @@ html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
 #dzone:empty{display:none}
 #dzone{display:flex;flex-direction:column;margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--dbd,#d6e3f7)}
-#dzone .zk{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds,#4a6fa8)}
-#dzone .zn{font-size:clamp(20px,6vw,26px);font-weight:800;color:#1f6feb;line-height:1.15;text-wrap:balance}
+#dzone .zq{margin-top:3px;display:flex;align-items:baseline;gap:8px;min-width:0}
+#dzone .zq .zqn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dzone .zqn{font-size:clamp(16px,4.6vw,19px);font-weight:700;color:var(--dt,#0b3a82);line-height:1.15}
+#dzone .zk{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds,#4a6fa8)}
+#dzone .zn{font-size:clamp(19px,5.6vw,24px);font-weight:800;color:#1f6feb;line-height:1.15;text-wrap:balance}
 html[data-theme=dark] #dzone .zn{color:#6ea8ff}
 #dzone.flash{animation:zf 1.6s ease}
 @keyframes zf{0%,40%{background:rgba(31,111,235,.18)}100%{background:transparent}}
@@ -351,7 +354,7 @@ const normZ=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLower
 function findZone(a,city){
   const vals=['borough','city_district','suburb','municipality','city','town','village','county'].map(k=>a[k]).filter(Boolean);
   for(const v of vals){const n=normZ(v);const ar=ARRS.find(x=>normZ(x)===n);if(ar)return{kind:'Arrondissement',name:ar,city:'Montréal'};}
-  for(const v of vals){const n=normZ(v);const vl=VILLES.find(x=>normZ(x)===n);if(vl)return{kind:'Ville',name:vl,city:''};}
+  for(const v of vals){const n=normZ(v);const vl=VILLES.find(x=>normZ(x)===n);if(vl)return{kind:'Ville liée',name:vl,city:''};}
   if(city)return{kind:'Ville',name:city,city:''};
   return null;
 }
@@ -365,7 +368,7 @@ async function reverse(){
     const area=a.neighbourhood||a.suburb||a.quarter||'';
     $('a1').textContent=street||area||city||d.name||'Lieu sans adresse';
     $('a2').textContent=[street&&area,city,a.state,a.postcode,a.country].filter(Boolean).filter((v,i,x)=>x.indexOf(v)===i).join(', ');
-    curZone=findZone(a,city);if(dOn)renderZone();
+    curZone=findZone(a,city);if(curZone){const qs=[a.neighbourhood,a.quarter,a.suburb].filter(Boolean).find(q=>normZ(q)!==normZ(curZone.name)&&normZ(q)!==normZ(city));curZone.quartier=qs||''}if(dOn)renderZone();
     geoAt=at;
   }catch(e){if($('a1').textContent==='—')$('a1').textContent='Adresse indisponible'}
   geoBusy=false;
@@ -551,7 +554,7 @@ function drivePos(p){
 function renderZone(){
   const el=$('dzone');if(!el)return;const z=curZone;
   if(!z){el.innerHTML='';return}
-  el.innerHTML='<span class="zk">'+esc(z.kind)+(z.city?' · '+esc(z.city):'')+'</span><b class="zn">'+esc(z.name)+'</b>';
+  el.innerHTML='<span class="zk">'+esc(z.kind)+(z.city?' de '+esc(z.city):'')+'</span><b class="zn">'+esc(z.name)+'</b>'+(z.quartier?'<div class="zq"><span class="zk">Quartier</span> <b class="zqn">'+esc(z.quartier)+'</b></div>':'');
   const key=z.kind+z.name;
   if(zoneShown&&zoneShown!==key){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');toast('Vous entrez : '+z.name)}
   zoneShown=key;
