@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Où suis-je">
-<meta name="build" content="20261213051618">
+<meta name="build" content="20261220024850">
 <title>Où suis-je ?</title>
 <script>try{var t=localStorage.getItem("osj_theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -73,7 +73,7 @@ button,.btn{transition:transform .12s ease,filter .12s ease,background-color .2s
 button:active,.btn:active{transform:scale(.93);filter:brightness(1.12) saturate(1.2)}
 .done{animation:ok .6s ease}
 @keyframes ok{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:900;transform:translate(-50%,-170%);background:#fff;color:var(--ink);font-weight:900;padding:12px 20px;border-radius:26px;box-shadow:0 10px 28px rgba(20,40,90,.3);border:2px solid #22c55e;transition:transform .3s cubic-bezier(.2,1.3,.4,1);max-width:92vw;width:max-content;text-align:center;line-height:1.3}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);z-index:1100;transform:translate(-50%,-170%);background:#fff;color:var(--ink);font-weight:900;padding:12px 20px;border-radius:26px;box-shadow:0 10px 28px rgba(20,40,90,.3);border:2px solid #22c55e;transition:transform .3s cubic-bezier(.2,1.3,.4,1);max-width:92vw;width:max-content;text-align:center;line-height:1.3}
 #toast .undo{margin-left:12px;min-height:32px;padding:0 12px;background:var(--grad);color:#fff}
 #toast.show{transform:translate(-50%,0)}
 .carpin,.vpin{animation:drop .45s cubic-bezier(.2,1.4,.4,1)}
@@ -188,6 +188,13 @@ html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 #drive #dctl>*{width:50px!important;height:50px!important}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){button:active,.btn:active{transform:none}.carpin,.vpin,.done,.dot.on{animation:none}#toast{transition:none}}
+#dzone:empty{display:none}
+#dzone{display:flex;flex-direction:column;margin-bottom:6px;padding-bottom:8px;border-bottom:1px solid var(--dbd,#d6e3f7)}
+#dzone .zk{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ds,#4a6fa8)}
+#dzone .zn{font-size:clamp(20px,6vw,26px);font-weight:800;color:#1f6feb;line-height:1.15;text-wrap:balance}
+html[data-theme=dark] #dzone .zn{color:#6ea8ff}
+#dzone.flash{animation:zf 1.6s ease}
+@keyframes zf{0%,40%{background:rgba(31,111,235,.18)}100%{background:transparent}}
 </style>
 </head>
 <body>
@@ -196,7 +203,7 @@ html[data-theme=dark] #drive #dctl>#dmusic{color:#6ea8ff}
 
 <section id="drive" hidden aria-label="Mode conduite">
   <div id="dmap"></div><div id="dload">Chargement de la carte 3D…</div>
-  <div class="dpanel" id="dtop"><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
+  <div class="dpanel" id="dtop"><div id="dzone"></div><div id="dstreet">—</div><div id="dnext"></div><div id="dsig"></div></div>
   <div id="dctl"><a id="dyt" href="https://www.youtube.com/playlist?list=PLD4bf3yzprHg" target="_blank" rel="noopener" aria-label="Ouvrir ma playlist YouTube"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#fff"/></svg></a><a id="dmusic" href="https://music.amazon.ca/" target="_blank" rel="noopener" aria-label="Ouvrir Amazon Music"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M9 18.5a3 3 0 1 1-2-2.83V5.5l12-2.5v12a3 3 0 1 1-2-2.83V7.4L9 9.1z"/></svg></a><a id="duber" href="uberdriver://" aria-label="Ouvrir Uber Driver">Uber</a><button id="dview" type="button" aria-label="Basculer 2D ou 3D">2D</button><button id="dx" type="button" aria-label="Quitter le mode conduite">✕</button></div>
   <div id="dbot">
   <div class="dpanel" id="dspd"><div><div id="dv">0</div><div id="dvu">km/h</div></div><div class="limw"><div id="dlim" class="none" aria-label="Limite de vitesse">—</div><div id="dlimt"></div></div></div>
@@ -258,7 +265,7 @@ const $=id=>document.getElementById(id);
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let home=load('osj_home'),pos=null,geoAt=null,geoBusy=false,route=null,routeBusy=false,watchId=null,lastFix=0,follow=true;
-let curRoad='';let map=null,me=null,ring=null,hm=null,carM=null,visL=null,sheet=null;
+let curRoad='',curZone='',zoneShown='';let map=null,me=null,ring=null,hm=null,carM=null,visL=null,sheet=null;
 let parks=load('osj_parks')||(load('osj_car')?[load('osj_car')]:[]),car=parks[0]||null,visits=load('osj_visits')||[];
 const CAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 11l1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1.2-3.3a.5.5 0 0 0-.5-.2h-6.2a.5.5 0 0 0-.5.2zM7 15.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>',FLAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 21V4h1.5v1H18l-2 4 2 4H6.5v8z"/></svg>';
 
@@ -338,6 +345,16 @@ function stamp(){
 }
 setInterval(stamp,5000);
 
+const ARRS=['Ahuntsic-Cartierville','Anjou','Côte-des-Neiges–Notre-Dame-de-Grâce','Lachine','LaSalle','Le Plateau-Mont-Royal','Le Sud-Ouest',"L'Île-Bizard–Sainte-Geneviève",'Mercier–Hochelaga-Maisonneuve','Montréal-Nord','Outremont','Pierrefonds-Roxboro','Rivière-des-Prairies–Pointe-aux-Trembles','Rosemont–La Petite-Patrie','Saint-Laurent','Saint-Léonard','Verdun','Ville-Marie','Villeray–Saint-Michel–Parc-Extension'];
+const VILLES=["Baie-D'Urfé",'Beaconsfield','Côte-Saint-Luc','Dollard-Des Ormeaux','Dorval','Hampstead','Kirkland',"L'Île-Dorval",'Montréal-Est','Montréal-Ouest','Mont-Royal','Pointe-Claire','Sainte-Anne-de-Bellevue','Senneville','Westmount'];
+const normZ=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^(arrondissement( de| d'| du)?|ville (de |d'))\s*/,'').replace(/[^a-z]/g,'');
+function findZone(a,city){
+  const vals=['borough','city_district','suburb','municipality','city','town','village','county'].map(k=>a[k]).filter(Boolean);
+  for(const v of vals){const n=normZ(v);const ar=ARRS.find(x=>normZ(x)===n);if(ar)return{kind:'Arrondissement',name:ar,city:'Montréal'};}
+  for(const v of vals){const n=normZ(v);const vl=VILLES.find(x=>normZ(x)===n);if(vl)return{kind:'Ville',name:vl,city:''};}
+  if(city)return{kind:'Ville',name:city,city:''};
+  return null;
+}
 async function reverse(){
   if(geoBusy)return;geoBusy=true;const at={...pos};
   try{
@@ -348,6 +365,7 @@ async function reverse(){
     const area=a.neighbourhood||a.suburb||a.quarter||'';
     $('a1').textContent=street||area||city||d.name||'Lieu sans adresse';
     $('a2').textContent=[street&&area,city,a.state,a.postcode,a.country].filter(Boolean).filter((v,i,x)=>x.indexOf(v)===i).join(', ');
+    curZone=findZone(a,city);if(dOn)renderZone();
     geoAt=at;
   }catch(e){if($('a1').textContent==='—')$('a1').textContent='Adresse indisponible'}
   geoBusy=false;
@@ -530,7 +548,16 @@ function drivePos(p){
   if(!ospQ||dist(ospQ.at,pos)>60||now-ospQ.t>25000)queryOsm();
   if(dest&&(!dRoute||dist(dRoute.at,pos)>250||now-dRoute.t>60000))getDRoute();
 }
+function renderZone(){
+  const el=$('dzone');if(!el)return;const z=curZone;
+  if(!z){el.innerHTML='';return}
+  el.innerHTML='<span class="zk">'+esc(z.kind)+(z.city?' · '+esc(z.city):'')+'</span><b class="zn">'+esc(z.name)+'</b>';
+  const key=z.kind+z.name;
+  if(zoneShown&&zoneShown!==key){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');toast('Vous entrez : '+z.name)}
+  zoneShown=key;
+}
 function renderDrive(){
+  renderZone();
   $('dv').textContent=Math.round(spd);
   $('ddir').textContent=DIRS[Math.round(heading/45)%8]+' · '+Math.round(heading)+'°';
   const way=osm&&osm.way, name=(way&&way.tags.name)||curRoad||$('a1').textContent||'—';
